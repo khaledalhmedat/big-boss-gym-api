@@ -1,0 +1,305 @@
+openapi: 3.0.3
+info:
+  title: Big Boss Gym API
+  version: 1.0.0
+  description: |
+    Backend for the Big Boss Gym Flutter app (roles: guest, customer, player, coach, admin).
+
+    **Conventions**
+    - Base path `/api/v1`, JSON only, snake_case fields.
+    - Auth: `Authorization: Bearer <token>` (Sanctum). Missing/invalid token → 401.
+    - Single object: `{ data: {...} }`. Lists: `{ data: [...], meta: { page, per_page, total, last_page } }` with `?page=&per_page=` (max 100).
+    - Errors: `{ message, code, errors: { field: [..] } }` — switch on `code`, display `message`.
+    - `Accept-Language: ar` returns Arabic messages.
+    - Dates `YYYY-MM-DD`, times `HH:mm`, timestamps ISO 8601 UTC, money as decimal strings ("125000.00") with `currency`.
+    - Money-moving endpoints require an `Idempotency-Key` header (replayed responses carry `Idempotent-Replayed: true`).
+    - Auth endpoints are rate limited per IP; exceeding it → 429 `too_many_requests` with `Retry-After`.
+
+    Delivered: **F01 — login & accounts**.
+servers:
+  - url: /api/v1
+
+tags:
+  - name: F01 Auth
+  - name: F01 Account
+
+paths:
+  /auth/login:
+    post:
+      tags: [F01 Auth]
+      summary: Log in with phone and password (guest)
+      description: |
+        Five wrong passwords lock the account for 15 minutes (429 `account_locked`).
+        An unknown phone and a wrong password return the same `invalid_credentials` error.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, password, device_name]
+              properties:
+                phone: { type: string, example: '0944123456' }
+                password: { type: string, example: 'secret123' }
+                device_name: { type: string, example: 'Pixel 8' }
+      responses:
+        '200': { $ref: '#/components/responses/AuthToken' }
+        '403': { $ref: '#/components/responses/AccountDisabled' }
+        '422': { $ref: '#/components/responses/InvalidCredentials' }
+        '429': { $ref: '#/components/responses/AccountLocked' }
+
+  /auth/register:
+    post:
+      tags: [F01 Auth]
+      summary: Self-registration (always creates a customer)
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, phone, password]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+                phone: { type: string, description: 'Digits with optional leading +, 9–15 digits; spaces, dashes and Arabic digits are normalized.' }
+                password: { type: string, minLength: 8, description: 'At least one letter and one number.' }
+                device_name: { type: string, default: mobile }
+      responses:
+        '201': { $ref: '#/components/responses/AuthToken' }
+        '422':
+          description: '`validation_failed` or `phone_taken`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+              example: { message: 'رقم الهاتف مسجل مسبقًا.', code: phone_taken, errors: { phone: ['رقم الهاتف مسجل مسبقًا.'] } }
+
+  /auth/activate:
+    post:
+      tags: [F01 Auth]
+      summary: Activate a staff-created coach/player account with the one-time code
+      description: |
+        The 8-character code (A–Z, 2–9, no O/I/0/1) is valid 7 days, single use, bound to the phone.
+        Case and dashes are ignored. Five wrong codes lock activation for 15 minutes.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [phone, code, password]
+              properties:
+                phone: { type: string }
+                code: { type: string, example: 'K7MP3QXA' }
+                password: { type: string, minLength: 8 }
+                device_name: { type: string, default: mobile }
+      responses:
+        '200': { $ref: '#/components/responses/AuthToken' }
+        '422':
+          description: '`invalid_activation_code`, `activation_code_expired` or `validation_failed`'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+        '429':
+          description: '`activation_locked` (with Retry-After header)'
+          content:
+            application/json:
+              schema: { $ref: '#/components/schemas/Error' }
+
+  /auth/logout:
+    post:
+      tags: [F01 Auth]
+      summary: Revoke the current token
+      responses:
+        '204': { description: Logged out }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /me:
+    get:
+      tags: [F01 Account]
+      summary: Current user (and player_id when the user is a player)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      user: { $ref: '#/components/schemas/User' }
+                      player_id: { type: integer, nullable: true }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/AccountDisabled' }
+    put:
+      tags: [F01 Account]
+      summary: Update own name and phone
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, phone]
+              properties:
+                name: { type: string }
+                phone: { type: string }
+      responses:
+        '200':
+          description: Updated user
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { $ref: '#/components/schemas/User' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { description: '`validation_failed` or `phone_taken`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /me/password:
+    put:
+      tags: [F01 Account]
+      summary: Change password (signs out every other device)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [current_password, new_password]
+              properties:
+                current_password: { type: string }
+                new_password: { type: string, minLength: 8 }
+      responses:
+        '204': { description: Changed; other tokens revoked, the current one stays valid }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { description: '`invalid_current_password` or `validation_failed`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /device-tokens:
+    post:
+      tags: [F01 Account]
+      summary: Register this device's FCM token (re-assigned if another user had it)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [token, platform]
+              properties:
+                token: { type: string, maxLength: 512 }
+                platform: { type: string, enum: [android, ios, web] }
+      responses:
+        '204': { description: Registered }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /device-tokens/{token}:
+    delete:
+      tags: [F01 Account]
+      summary: Remove one of the user's own device tokens (idempotent)
+      parameters:
+        - { name: token, in: path, required: true, schema: { type: string }, description: URL-encoded FCM token }
+      responses:
+        '204': { description: Removed (or was not there) }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+components:
+  securitySchemes:
+    bearer:
+      type: http
+      scheme: bearer
+
+  schemas:
+    User:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        phone: { type: string }
+        role: { type: string, enum: [customer, player, coach, admin] }
+        status: { type: string, enum: [invited, active, disabled] }
+        permissions: { type: array, items: { type: string }, description: 'UI hints only; the server enforces access.' }
+
+    Error:
+      type: object
+      required: [message, code, errors]
+      properties:
+        message: { type: string }
+        code:
+          type: string
+          enum:
+            - validation_failed
+            - unauthenticated
+            - forbidden
+            - not_found
+            - method_not_allowed
+            - too_many_requests
+            - server_error
+            - idempotency_key_required
+            - idempotency_key_reused
+            - idempotency_request_in_progress
+            - invalid_credentials
+            - account_locked
+            - account_disabled
+            - phone_taken
+            - invalid_current_password
+            - invalid_activation_code
+            - activation_code_expired
+            - activation_locked
+            - already_checked_in
+            - insufficient_stock
+            - over_receipt
+            - over_payment
+            - duplicate_sku
+            - stocktake_already_open
+            - reason_required
+            - document_voided
+        errors:
+          type: object
+          additionalProperties: { type: array, items: { type: string } }
+
+    PaginationMeta:
+      type: object
+      properties:
+        page: { type: integer }
+        per_page: { type: integer }
+        total: { type: integer }
+        last_page: { type: integer }
+
+  responses:
+    AuthToken:
+      description: Authenticated
+      content:
+        application/json:
+          schema:
+            type: object
+            properties:
+              data:
+                type: object
+                properties:
+                  token: { type: string, example: '1|f3a9...' }
+                  token_type: { type: string, example: Bearer }
+                  user: { $ref: '#/components/schemas/User' }
+    Unauthenticated:
+      description: '`unauthenticated`'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' }, example: { message: 'Unauthenticated.', code: unauthenticated, errors: {} } } }
+    AccountDisabled:
+      description: '`account_disabled`'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    InvalidCredentials:
+      description: '`invalid_credentials` or `validation_failed`'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' }, example: { message: 'رقم الهاتف أو كلمة السر غير صحيحة.', code: invalid_credentials, errors: { phone: ['رقم الهاتف أو كلمة السر غير صحيحة.'] } } } }
+    AccountLocked:
+      description: '`account_locked` (Retry-After header in seconds) or `too_many_requests`'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    ValidationFailed:
+      description: '`validation_failed`'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+
+security:
+  - bearer: []
