@@ -3,14 +3,14 @@
 namespace App\Modules\Core\Events;
 
 use App\Modules\Core\Models\User;
-use Illuminate\Contracts\Events\ShouldDispatchAfterCommit;
 use Illuminate\Foundation\Events\Dispatchable;
 
 /**
- * Fired after a coach or player redeems an activation code.
- * Gym listens to flip the member's account_status to `active` (F03).
+ * Fired when a coach or player redeems an activation code, inside the activation
+ * transaction: if a listener fails, the whole activation is rolled back.
+ * Gym listens to set the member's account_status to `active` (F03).
  */
-final class AccountActivated implements ShouldDispatchAfterCommit
+final class AccountActivated
 {
     use Dispatchable;
 

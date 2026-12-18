@@ -15,7 +15,7 @@ info:
     - Money-moving endpoints require an `Idempotency-Key` header (replayed responses carry `Idempotent-Replayed: true`).
     - Auth endpoints are rate limited per IP; exceeding it → 429 `too_many_requests` with `Retry-After`.
 
-    Delivered: **F01 — login & accounts**, **F02 — coaches**.
+    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**.
 servers:
   - url: /api/v1
 
@@ -23,6 +23,7 @@ tags:
   - name: F01 Auth
   - name: F01 Account
   - name: F02 Coaches
+  - name: F03 Players
 
 paths:
   /auth/login:
@@ -358,6 +359,143 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /players:
+    get:
+      tags: [F03 Players]
+      summary: List players (admin, coach). Coaches see every player unless they filter by coach_id.
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: Search by name or phone }
+        - { name: coach_id, in: query, schema: { type: integer } }
+        - { name: account_status, in: query, schema: { type: string, enum: [pending, active] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated players
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Player' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [F03 Players]
+      summary: Add a player (admin, coach). Creates an invited app account; the activation code is shown only in this response.
+      requestBody: { $ref: '#/components/requestBodies/SavePlayer' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      player: { $ref: '#/components/schemas/Player' }
+                      activation: { $ref: '#/components/schemas/ActivationCode' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: '`validation_failed` or `phone_taken`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /players/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer }, description: 'Player id (members.id)' }
+    get:
+      tags: [F03 Players]
+      summary: One player with a count per tab (admin, coach)
+      responses:
+        '200':
+          description: The player
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/PlayerDetail' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [F03 Players]
+      summary: Update a player (admin, coach). The new phone is also the player's login phone.
+      requestBody: { $ref: '#/components/requestBodies/SavePlayer' }
+      responses:
+        '200': { $ref: '#/components/responses/Player' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { description: '`validation_failed` or `phone_taken`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /players/{id}/status:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer }, description: 'Player id (members.id)' }
+    patch:
+      tags: [F03 Players]
+      summary: Freeze or unfreeze a player (admin only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [active, frozen] }
+      responses:
+        '200': { $ref: '#/components/responses/Player' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /players/{id}/activation-code:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer }, description: 'Player id (members.id)' }
+    post:
+      tags: [F03 Players]
+      summary: New activation code (admin, coach). The previous code stops working.
+      description: 8 characters (A–Z and 2–9, no O, I, 0, 1), valid 7 days, single use. 5 wrong tries lock activation for 15 minutes.
+      responses:
+        '200':
+          description: The new code (shown only here)
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ActivationCode' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`activation_not_allowed` — the player already activated the account', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    delete:
+      tags: [F03 Players]
+      summary: Cancel the unused activation code (admin, coach). Safe to repeat.
+      responses:
+        '204': { description: Cancelled (or there was none) }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /players/{id}/timeline:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer }, description: 'Player id (members.id)' }
+    get:
+      tags: [F03 Players]
+      summary: What happened to this player, newest first (admin, coach)
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated entries
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/TimelineEntry' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
 components:
   securitySchemes:
     bearer:
@@ -402,6 +540,48 @@ components:
                   join_date: { type: string, format: date }
                   status: { type: string, enum: [active, frozen] }
                   account_status: { type: string, enum: [pending, active] }
+
+    Player:
+      type: object
+      properties:
+        id: { type: integer }
+        user_id: { type: integer, nullable: true }
+        name: { type: string }
+        phone: { type: string }
+        join_date: { type: string, format: date }
+        status: { type: string, enum: [active, frozen] }
+        account_status: { type: string, enum: [pending, active], description: '`pending` until the player redeems the activation code' }
+        coach:
+          type: object
+          nullable: true
+          properties: { id: { type: integer }, name: { type: string } }
+        subscription:
+          type: object
+          nullable: true
+          description: Current subscription. Always null until F04 (subscriptions).
+          properties:
+            status: { type: string, enum: [pending_payment, active, expired] }
+            end_date: { type: string, format: date }
+
+    PlayerDetail:
+      allOf:
+        - $ref: '#/components/schemas/Player'
+        - type: object
+          properties:
+            counts:
+              type: object
+              additionalProperties: { type: integer }
+              description: One number per tab of the player screen. Empty for now; later features add their keys.
+
+    TimelineEntry:
+      type: object
+      properties:
+        type:
+          type: string
+          enum: [player.created, player.updated, player.coach_changed, player.frozen, player.unfrozen, activation_code.issued, activation_code.revoked, account.activated, account.phone_changed]
+        icon: { type: string, enum: [user_plus, edit, swap, pause, play, key, key_off, check, phone, info] }
+        text: { type: string, description: Ready to display, in the Accept-Language language }
+        at: { type: string, format: date-time }
 
     ActivationCode:
       type: object
@@ -470,7 +650,23 @@ components:
               specialty: { type: string, nullable: true, maxLength: 100 }
               bio: { type: string, nullable: true, maxLength: 1000 }
 
+    SavePlayer:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, phone]
+            properties:
+              name: { type: string, minLength: 2, maxLength: 100 }
+              phone: { type: string, example: '0991234567' }
+              coach_id: { type: integer, nullable: true, description: 'A coach that is not disabled' }
+              join_date: { type: string, format: date, description: 'Create only. Defaults to today.' }
+
   responses:
+    Player:
+      description: The player
+      content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Player' } } } } }
     Coach:
       description: The coach
       content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Coach' } } } } }

@@ -1,6 +1,7 @@
 <?php
 
 use App\Modules\Gym\Http\Controllers\CoachController;
+use App\Modules\Gym\Http\Controllers\PlayerController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -22,4 +23,18 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::get('lookups/coaches', [CoachController::class, 'lookup'])
         ->middleware('role:admin,coach')
         ->name('lookups.coaches');
+
+    // F03 — players (admins and coaches; the status is admin only)
+    Route::middleware('role:admin,coach')->prefix('players')->whereNumber('player')->group(function () {
+        Route::get('/', [PlayerController::class, 'index'])->name('players.index');
+        Route::post('/', [PlayerController::class, 'store'])->name('players.store');
+        Route::get('{player}', [PlayerController::class, 'show'])->name('players.show');
+        Route::put('{player}', [PlayerController::class, 'update'])->name('players.update');
+        Route::patch('{player}/status', [PlayerController::class, 'updateStatus'])
+            ->middleware('role:admin')
+            ->name('players.status');
+        Route::post('{player}/activation-code', [PlayerController::class, 'regenerateActivationCode'])->name('players.activation-code');
+        Route::delete('{player}/activation-code', [PlayerController::class, 'revokeActivationCode'])->name('players.activation-code.revoke');
+        Route::get('{player}/timeline', [PlayerController::class, 'timeline'])->name('players.timeline');
+    });
 });

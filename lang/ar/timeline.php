@@ -1,0 +1,14 @@
+<?php
+
+// Text of each entry in GET /players/{id}/timeline.
+return [
+    'player.created' => 'أُضيف اللاعب إلى النادي',
+    'player.updated' => 'عُدّلت بيانات اللاعب',
+    'player.coach_changed' => 'تغيّر الكوتش',
+    'player.frozen' => 'جُمّد اللاعب',
+    'player.unfrozen' => 'أُلغي تجميد اللاعب',
+    'activation_code.issued' => 'صدر رمز تفعيل جديد',
+    'activation_code.revoked' => 'أُلغي رمز التفعيل',
+    'account.activated' => 'فعّل اللاعب حسابه في التطبيق',
+    'account.phone_changed' => 'تغيّر رقم الهاتف',
+];
