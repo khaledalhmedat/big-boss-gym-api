@@ -4,10 +4,13 @@ namespace App\Modules\Core\Models;
 
 use App\Modules\Core\Enums\UserRole;
 use App\Modules\Core\Enums\UserStatus;
+use App\Modules\Gym\Models\CoachProfile;
+use App\Modules\Gym\Models\Member;
 use Database\Factories\UserFactory;
 use Illuminate\Database\Eloquent\Attributes\UseFactory;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Relations\HasMany;
+use Illuminate\Database\Eloquent\Relations\HasOne;
 use Illuminate\Foundation\Auth\User as Authenticatable;
 use Illuminate\Notifications\Notifiable;
 use Illuminate\Support\Carbon;
@@ -68,6 +71,18 @@ class User extends Authenticatable
     public function activationCodes(): HasMany
     {
         return $this->hasMany(ActivationCode::class);
+    }
+
+    /** Coaches only (F02). */
+    public function coachProfile(): HasOne
+    {
+        return $this->hasOne(CoachProfile::class);
+    }
+
+    /** Coaches only: the players assigned to this coach. */
+    public function coachedPlayers(): HasMany
+    {
+        return $this->hasMany(Member::class, 'coach_id');
     }
 
     public function hasRole(UserRole ...$roles): bool

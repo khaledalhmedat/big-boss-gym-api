@@ -21,6 +21,7 @@ return [
     'invalid_activation_code' => 'The activation code is invalid.',
     'activation_code_expired' => 'The activation code has expired. Ask the gym for a new one.',
     'activation_locked' => 'Too many wrong codes. Activation is locked for 15 minutes.',
+    'activation_not_allowed' => 'This account is already activated or disabled, so it cannot get an activation code.',
 
     'already_checked_in' => 'The player has already checked in today.',
     'insufficient_stock' => 'Insufficient stock.',

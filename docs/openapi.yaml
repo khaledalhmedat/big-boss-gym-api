@@ -15,13 +15,14 @@ info:
     - Money-moving endpoints require an `Idempotency-Key` header (replayed responses carry `Idempotent-Replayed: true`).
     - Auth endpoints are rate limited per IP; exceeding it → 429 `too_many_requests` with `Retry-After`.
 
-    Delivered: **F01 — login & accounts**.
+    Delivered: **F01 — login & accounts**, **F02 — coaches**.
 servers:
   - url: /api/v1
 
 tags:
   - name: F01 Auth
   - name: F01 Account
+  - name: F02 Coaches
 
 paths:
   /auth/login:
@@ -208,6 +209,155 @@ paths:
         '204': { description: Removed (or was not there) }
         '401': { $ref: '#/components/responses/Unauthenticated' }
 
+  /coaches:
+    get:
+      tags: [F02 Coaches]
+      summary: List coaches (admin)
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: Search by name or phone }
+        - { name: status, in: query, schema: { type: string, enum: [invited, active, disabled] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated coaches
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Coach' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [F02 Coaches]
+      summary: Create a coach (admin). The coach starts as `invited`; the code is shown only in this response.
+      requestBody: { $ref: '#/components/requestBodies/SaveCoach' }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      coach: { $ref: '#/components/schemas/Coach' }
+                      activation: { $ref: '#/components/schemas/ActivationCode' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: '`validation_failed` or `phone_taken`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /coaches/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F02 Coaches]
+      summary: One coach with their players (admin)
+      responses:
+        '200':
+          description: The coach, including `players[]`
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/CoachWithPlayers' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [F02 Coaches]
+      summary: Update a coach (admin)
+      requestBody: { $ref: '#/components/requestBodies/SaveCoach' }
+      responses:
+        '200': { $ref: '#/components/responses/Coach' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { description: '`validation_failed` or `phone_taken`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /coaches/{id}/status:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [F02 Coaches]
+      summary: Enable or disable a coach (admin)
+      description: |
+        `disabled` signs the coach out of every device and cancels any unused activation code; their data stays.
+        `active` re-enables them. A coach who never activated goes back to `invited` and needs a new code.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [active, disabled] }
+      responses:
+        '200': { $ref: '#/components/responses/Coach' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /coaches/{id}/activation-code:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F02 Coaches]
+      summary: Issue a new activation code (admin). The previous code stops working.
+      responses:
+        '200':
+          description: The new code (shown only here)
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ActivationCode' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`activation_not_allowed` — the coach is already active or disabled', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /coaches/{id}/reassign-players:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F02 Coaches]
+      summary: Move all players of this coach to another coach (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [to_coach_id]
+              properties:
+                to_coach_id: { type: integer, description: 'Another coach that is not disabled' }
+      responses:
+        '200':
+          description: Done
+          content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { moved_count: { type: integer } } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /lookups/coaches:
+    get:
+      tags: [F02 Coaches]
+      summary: Short list of coaches that are not disabled, for dropdowns (admin, coach)
+      responses:
+        '200':
+          description: All matching coaches, sorted by name (not paginated)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
 components:
   securitySchemes:
     bearer:
@@ -224,6 +374,40 @@ components:
         role: { type: string, enum: [customer, player, coach, admin] }
         status: { type: string, enum: [invited, active, disabled] }
         permissions: { type: array, items: { type: string }, description: 'UI hints only; the server enforces access.' }
+
+    Coach:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        phone: { type: string }
+        specialty: { type: string, nullable: true }
+        bio: { type: string, nullable: true }
+        status: { type: string, enum: [invited, active, disabled] }
+        players_count: { type: integer }
+
+    CoachWithPlayers:
+      allOf:
+        - $ref: '#/components/schemas/Coach'
+        - type: object
+          properties:
+            players:
+              type: array
+              items:
+                type: object
+                properties:
+                  id: { type: integer }
+                  name: { type: string }
+                  phone: { type: string }
+                  join_date: { type: string, format: date }
+                  status: { type: string, enum: [active, frozen] }
+                  account_status: { type: string, enum: [pending, active] }
+
+    ActivationCode:
+      type: object
+      properties:
+        code: { type: string, example: 'K7M2QX9P' }
+        expires_at: { type: string, format: date-time }
 
     Error:
       type: object
@@ -251,6 +435,7 @@ components:
             - invalid_activation_code
             - activation_code_expired
             - activation_locked
+            - activation_not_allowed
             - already_checked_in
             - insufficient_stock
             - over_receipt
@@ -271,7 +456,30 @@ components:
         total: { type: integer }
         last_page: { type: integer }
 
+  requestBodies:
+    SaveCoach:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, phone]
+            properties:
+              name: { type: string, minLength: 2, maxLength: 100 }
+              phone: { type: string, example: '0991234567' }
+              specialty: { type: string, nullable: true, maxLength: 100 }
+              bio: { type: string, nullable: true, maxLength: 1000 }
+
   responses:
+    Coach:
+      description: The coach
+      content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Coach' } } } } }
+    Forbidden:
+      description: '`forbidden` — your role cannot use this endpoint'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
+    NotFound:
+      description: '`not_found`'
+      content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } }
     AuthToken:
       description: Authenticated
       content:

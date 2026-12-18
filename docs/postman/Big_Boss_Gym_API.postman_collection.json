@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "075ed136-44dd-4fbd-961c-e82e45a0c8d3",
+    "_postman_id": "5fe76d55-612e-4f60-81f9-6f2752d55a84",
     "name": "Big Boss Gym API",
     "description": "Big Boss Gym backend, API v1.\n\n1. Set `base_url` (default `http://127.0.0.1:8000/api/v1` for `php artisan serve`).\n2. Run any **Login** request: the token is saved in `token` and used by every other request.\n3. Change `lang` to `en` for English error messages.\n\nEvery request sends `Accept: application/json` and `Accept-Language: {{lang}}` (collection pre-request script).\nErrors always look like `{ message, code, errors }`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -63,6 +63,22 @@
     {
       "key": "fcm_token",
       "value": "fcm-demo-token_123"
+    },
+    {
+      "key": "coach_id",
+      "value": ""
+    },
+    {
+      "key": "coach_phone",
+      "value": ""
+    },
+    {
+      "key": "coach_code",
+      "value": ""
+    },
+    {
+      "key": "demo_coach_id",
+      "value": ""
     }
   ],
   "item": [
@@ -800,6 +816,596 @@
       ]
     },
     {
+      "name": "04 - Coaches (F02)",
+      "description": "Admin manages coaches. Run **Login - Admin** first. Run the requests in order: Create saves `coach_id`, `coach_phone` and `coach_code`.",
+      "item": [
+        {
+          "name": "Lookup coaches (admin, coach)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/lookups/coaches",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "lookups",
+                "coaches"
+              ]
+            },
+            "description": "Roles: admin, coach. id and name of every coach that is not disabled, sorted by name, not paginated."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 2,\n      \"name\": \"Demo Coach\"\n    },\n    {\n      \"id\": 3,\n      \"name\": \"Second Coach\"\n    }\n  ]\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "const demo = pm.response.json().data.find(c => c.name === 'Demo Coach');",
+                  "if (demo) pm.collectionVariables.set('demo_coach_id', demo.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List coaches",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/coaches?q=&status=&page=1&per_page=20",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "coaches"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                },
+                {
+                  "key": "per_page",
+                  "value": "20"
+                }
+              ]
+            },
+            "description": "Role: admin. Run **Login - Admin** first. Other roles get 403 forbidden. `q` searches name and phone; `status` = invited | active | disabled."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 2,\n      \"name\": \"Demo Coach\",\n      \"phone\": \"0911111111\",\n      \"specialty\": \"Crossfit\",\n      \"bio\": \"Ten years of experience\",\n      \"status\": \"active\",\n      \"players_count\": 2\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 1,\n    \"last_page\": 1\n  }\n}"
+            },
+            {
+              "name": "403 forbidden",
+              "status": "",
+              "code": 403,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"ليس لديك صلاحية لتنفيذ هذا الإجراء.\",\n  \"code\": \"forbidden\",\n  \"errors\": {}\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create coach",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/coaches",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "coaches"
+              ]
+            },
+            "description": "Role: admin. Run **Login - Admin** first. Other roles get 403 forbidden. The coach starts as `invited`. The activation code appears only in this response (the server keeps only a hash): give it to the coach, who uses **Activate** with their phone.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Coach Sami\",\n  \"phone\": \"{{coach_phone}}\",\n  \"specialty\": \"Crossfit\",\n  \"bio\": \"Ten years of experience\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"coach\": {\n      \"id\": 7,\n      \"name\": \"Coach Sami\",\n      \"phone\": \"0991234567\",\n      \"specialty\": \"Crossfit\",\n      \"bio\": \"Ten years of experience\",\n      \"status\": \"invited\",\n      \"players_count\": 0\n    },\n    \"activation\": {\n      \"code\": \"K7M2QX9P\",\n      \"expires_at\": \"2026-12-26T10:00:00Z\"\n    }\n  }\n}"
+            },
+            {
+              "name": "422 phone_taken",
+              "status": "",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"رقم الهاتف مسجل مسبقًا.\",\n  \"code\": \"phone_taken\",\n  \"errors\": {\n    \"phone\": [\n      \"رقم الهاتف مسجل مسبقًا.\"\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.collectionVariables.set('coach_phone', '098' + Math.floor(1000000 + Math.random() * 8999999));"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "const d = pm.response.json().data;",
+                  "pm.test('Coach is invited', () => pm.expect(d.coach.status).to.eql('invited'));",
+                  "pm.collectionVariables.set('coach_id', d.coach.id);",
+                  "pm.collectionVariables.set('coach_code', d.activation.code);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get coach (with players)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/coaches/{{coach_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "coaches",
+                "{{coach_id}}"
+              ]
+            },
+            "description": "Role: admin. Run **Login - Admin** first. Other roles get 403 forbidden."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 7,\n    \"name\": \"Coach Sami\",\n    \"phone\": \"0991234567\",\n    \"specialty\": \"Crossfit\",\n    \"bio\": \"Ten years of experience\",\n    \"status\": \"active\",\n    \"players_count\": 1,\n    \"players\": [\n      {\n        \"id\": 1,\n        \"name\": \"Demo Player\",\n        \"phone\": \"0922222222\",\n        \"join_date\": \"2026-12-19\",\n        \"status\": \"active\",\n        \"account_status\": \"active\"\n      }\n    ]\n  }\n}"
+            },
+            {
+              "name": "404 not_found",
+              "status": "",
+              "code": 404,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"العنصر المطلوب غير موجود.\",\n  \"code\": \"not_found\",\n  \"errors\": {}\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update coach",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/coaches/{{coach_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "coaches",
+                "{{coach_id}}"
+              ]
+            },
+            "description": "Role: admin. Run **Login - Admin** first. Other roles get 403 forbidden. name and phone are required; specialty and bio may be null.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Coach Sami Updated\",\n  \"phone\": \"{{coach_phone}}\",\n  \"specialty\": \"Bodybuilding\",\n  \"bio\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 7,\n    \"name\": \"Coach Sami Updated\",\n    \"phone\": \"0991234567\",\n    \"specialty\": \"Bodybuilding\",\n    \"bio\": null,\n    \"status\": \"invited\",\n    \"players_count\": 0\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "New activation code",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/coaches/{{coach_id}}/activation-code",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "coaches",
+                "{{coach_id}}",
+                "activation-code"
+              ]
+            },
+            "description": "Role: admin. Run **Login - Admin** first. Other roles get 403 forbidden. The previous code stops working. Only for `invited` coaches; otherwise 409 activation_not_allowed."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"code\": \"K7M2QX9P\",\n    \"expires_at\": \"2026-12-26T10:00:00Z\"\n  }\n}"
+            },
+            {
+              "name": "409 activation_not_allowed",
+              "status": "",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"الحساب مفعّل أو موقوف، ولا يحتاج رمز تفعيل.\",\n  \"code\": \"activation_not_allowed\",\n  \"errors\": {}\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('coach_code', pm.response.json().data.code);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coach activates the account",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/activate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "activate"
+              ]
+            },
+            "description": "What the coach does in the app with the code. The admin token is kept (this request does not save its token).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"{{coach_phone}}\",\n  \"code\": \"{{coach_code}}\",\n  \"password\": \"coach12345\",\n  \"device_name\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reassign players (demo coach -> new coach)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/coaches/{{demo_coach_id}}/reassign-players",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "coaches",
+                "{{demo_coach_id}}",
+                "reassign-players"
+              ]
+            },
+            "description": "Role: admin. Run **Login - Admin** first. Other roles get 403 forbidden. Moves every player of the coach in the URL to `to_coach_id` (another coach that is not disabled). Run **Lookup coaches** first to fill `demo_coach_id`.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"to_coach_id\": \"{{coach_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"moved_count\": 2\n  }\n}"
+            },
+            {
+              "name": "422 validation_failed",
+              "status": "",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"قيمة الكوتش الجديد غير صالحة.\",\n  \"code\": \"validation_failed\",\n  \"errors\": {\n    \"to_coach_id\": [\n      \"قيمة الكوتش الجديد غير صالحة.\"\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Disable coach",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/coaches/{{coach_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "coaches",
+                "{{coach_id}}",
+                "status"
+              ]
+            },
+            "description": "Role: admin. Run **Login - Admin** first. Other roles get 403 forbidden. Signs the coach out of every device and cancels an unused activation code. Their data stays.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"disabled\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 7,\n    \"name\": \"Coach Sami\",\n    \"phone\": \"0991234567\",\n    \"specialty\": \"Crossfit\",\n    \"bio\": \"Ten years of experience\",\n    \"status\": \"disabled\",\n    \"players_count\": 0\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Enable coach",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/coaches/{{coach_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "coaches",
+                "{{coach_id}}",
+                "status"
+              ]
+            },
+            "description": "Role: admin. Run **Login - Admin** first. Other roles get 403 forbidden. A coach who never activated goes back to `invited` and needs a new code.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 7,\n    \"name\": \"Coach Sami\",\n    \"phone\": \"0991234567\",\n    \"specialty\": \"Crossfit\",\n    \"bio\": \"Ten years of experience\",\n    \"status\": \"active\",\n    \"players_count\": 0\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "99 - Error scenarios",
       "description": "Requests that must fail, to check the unified error body { message, code, errors }.",
       "item": [
@@ -1044,6 +1650,73 @@
                   "pm.test('Status is 404', () => pm.response.to.have.status(404));",
                   "const res = pm.response.json();",
                   "pm.test('code = not_found', () => pm.expect(res.code).to.eql('not_found'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "404 - coach not found",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/coaches/999999",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "coaches",
+                "999999"
+              ]
+            },
+            "description": "Needs the admin token."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 404', () => pm.response.to.have.status(404));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = not_found', () => pm.expect(res.code).to.eql('not_found'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409 - code for an active coach",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/coaches/{{demo_coach_id}}/activation-code",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "coaches",
+                "{{demo_coach_id}}",
+                "activation-code"
+              ]
+            },
+            "description": "Needs the admin token and `demo_coach_id` (run Lookup coaches)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = activation_not_allowed', () => pm.expect(res.code).to.eql('activation_not_allowed'));",
                   "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
                 ]
               }

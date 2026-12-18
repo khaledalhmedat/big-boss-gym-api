@@ -6,3 +6,4 @@
 */
 
 require base_path('app/Modules/Core/Routes/api.php');
+require base_path('app/Modules/Gym/Routes/api.php');

@@ -33,6 +33,9 @@ enum ErrorCode: string
     case ActivationCodeExpired = 'activation_code_expired';
     case ActivationLocked = 'activation_locked';
 
+    // Coaches & players (F02, F03)
+    case ActivationNotAllowed = 'activation_not_allowed';
+
     // Business rules used by later features
     case AlreadyCheckedIn = 'already_checked_in';
     case InsufficientStock = 'insufficient_stock';
@@ -53,7 +56,8 @@ enum ErrorCode: string
             self::AlreadyCheckedIn,
             self::StocktakeAlreadyOpen,
             self::DocumentVoided,
-            self::IdempotencyRequestInProgress => 409,
+            self::IdempotencyRequestInProgress,
+            self::ActivationNotAllowed => 409,
             self::TooManyRequests, self::AccountLocked, self::ActivationLocked => 429,
             self::ServerError => 500,
             default => 422,

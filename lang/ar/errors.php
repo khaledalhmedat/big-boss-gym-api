@@ -21,6 +21,7 @@ return [
     'invalid_activation_code' => 'رمز التفعيل غير صحيح.',
     'activation_code_expired' => 'انتهت صلاحية رمز التفعيل. اطلب رمزًا جديدًا من النادي.',
     'activation_locked' => 'محاولات خاطئة كثيرة، التفعيل مقفل لمدة 15 دقيقة.',
+    'activation_not_allowed' => 'الحساب مفعّل أو موقوف، ولا يحتاج رمز تفعيل.',
 
     'already_checked_in' => 'تم تسجيل حضور اللاعب اليوم مسبقًا.',
     'insufficient_stock' => 'الكمية المتوفرة غير كافية.',

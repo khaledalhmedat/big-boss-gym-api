@@ -16,6 +16,18 @@ abstract class TestCase extends BaseTestCase
         return $this->withToken($user->createToken($device)->plainTextToken);
     }
 
+    /**
+     * Each test request is a fresh request: forget the user resolved by the previous
+     * one, as a real server would. Without this, Sanctum keeps the first user for
+     * the whole test.
+     */
+    public function call($method, $uri, $parameters = [], $cookies = [], $files = [], $server = [], $content = null)
+    {
+        $this->app['auth']->forgetGuards();
+
+        return parent::call($method, $uri, $parameters, $cookies, $files, $server, $content);
+    }
+
     protected function assertApiError(TestResponse $response, int $status, string $code): TestResponse
     {
         return $response->assertStatus($status)
