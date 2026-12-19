@@ -32,4 +32,13 @@ return [
         'lock_minutes' => 15,
     ],
 
+    'gym' => [
+        // The gym's own clock: "today" for attendance, subscriptions and appointments.
+        // Timestamps in responses stay ISO 8601 UTC.
+        'timezone' => env('GYM_TIMEZONE', 'Asia/Damascus'),
+
+        // Currency of plans, subscriptions and payments.
+        'currency' => env('GYM_CURRENCY', 'SYP'),
+    ],
+
 ];

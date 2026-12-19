@@ -5,6 +5,7 @@ namespace App\Modules\Gym\Providers;
 use App\Modules\Core\Contracts\PlayerIdResolver;
 use App\Modules\Core\Events\AccountActivated;
 use App\Modules\Core\Models\User;
+use App\Modules\Gym\Console\ExpireSubscriptions;
 use App\Modules\Gym\Listeners\MarkMemberAccountActive;
 use App\Modules\Gym\Models\Member;
 use App\Modules\Gym\Services\MemberPlayerIdResolver;
@@ -20,6 +21,10 @@ class GymServiceProvider extends ServiceProvider
 
     public function boot(): void
     {
+        if ($this->app->runningInConsole()) {
+            $this->commands([ExpireSubscriptions::class]);
+        }
+
         Event::listen(AccountActivated::class, MarkMemberAccountActive::class);
 
         // A player's name and phone live in users and in members: keep them equal,

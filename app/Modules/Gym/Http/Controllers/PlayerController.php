@@ -52,7 +52,7 @@ class PlayerController
 
     public function show(int $player): PlayerDetailResource
     {
-        return new PlayerDetailResource($this->players->findOrFail($player));
+        return new PlayerDetailResource($this->players->findWithCountsOrFail($player));
     }
 
     public function update(SavePlayerRequest $request, int $player): PlayerResource

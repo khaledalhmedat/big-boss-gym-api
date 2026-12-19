@@ -36,6 +36,10 @@ enum ErrorCode: string
     // Coaches & players (F02, F03)
     case ActivationNotAllowed = 'activation_not_allowed';
 
+    // General (v2): a state change that is not allowed, and a duplicate pending request
+    case Conflict = 'conflict';
+    case AlreadyPendingRequest = 'already_pending_request';
+
     // Business rules used by later features
     case AlreadyCheckedIn = 'already_checked_in';
     case InsufficientStock = 'insufficient_stock';
@@ -57,7 +61,9 @@ enum ErrorCode: string
             self::StocktakeAlreadyOpen,
             self::DocumentVoided,
             self::IdempotencyRequestInProgress,
-            self::ActivationNotAllowed => 409,
+            self::ActivationNotAllowed,
+            self::Conflict,
+            self::AlreadyPendingRequest => 409,
             self::TooManyRequests, self::AccountLocked, self::ActivationLocked => 429,
             self::ServerError => 500,
             default => 422,

@@ -17,7 +17,7 @@ class PlayerRepository
 {
     private function players(): Builder
     {
-        return Member::query()->with(['coach:id,name', 'user:id,status']);
+        return Member::query()->with(['coach:id,name', 'user:id,status', 'currentSubscription']);
     }
 
     public function paginate(?string $search, ?int $coachId, ?string $accountStatus, int $perPage, int $page): LengthAwarePaginator
@@ -37,6 +37,14 @@ class PlayerRepository
     public function findOrFail(int $id): Member
     {
         return $this->players()->findOrFail($id);
+    }
+
+    /** For GET /players/{id}: one number per tab of the player screen. */
+    public function findWithCountsOrFail(int $id): Member
+    {
+        return $this->players()
+            ->withCount(['subscriptions', 'payments', 'attendances', 'appointments', 'tasks'])
+            ->findOrFail($id);
     }
 
     /** True if a user or a player other than $except already has this phone. */

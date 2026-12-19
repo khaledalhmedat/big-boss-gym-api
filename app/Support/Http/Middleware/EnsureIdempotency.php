@@ -19,14 +19,20 @@ use Symfony\Component\HttpFoundation\Response;
  *
  * Keys are scoped per user, so two users can never collide. 5xx responses are not stored,
  * letting the client retry safely after a server failure.
+ *
+ * `idempotent` requires the header; `idempotent:optional` uses it only when it is sent.
  */
 class EnsureIdempotency
 {
     public const HEADER = 'Idempotency-Key';
 
-    public function handle(Request $request, Closure $next): Response
+    public function handle(Request $request, Closure $next, string $mode = 'required'): Response
     {
         $key = trim((string) $request->header(self::HEADER));
+
+        if ($key === '' && $mode === 'optional') {
+            return $next($request);
+        }
 
         if ($key === '' || strlen($key) > 255) {
             throw ApiException::forField(ErrorCode::IdempotencyKeyRequired, self::HEADER);

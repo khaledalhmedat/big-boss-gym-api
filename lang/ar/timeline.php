@@ -11,4 +11,8 @@ return [
     'activation_code.revoked' => 'أُلغي رمز التفعيل',
     'account.activated' => 'فعّل اللاعب حسابه في التطبيق',
     'account.phone_changed' => 'تغيّر رقم الهاتف',
+    'subscription.created' => 'اشترك في خطة جديدة',
+    'subscription.renewed' => 'جدّد الاشتراك',
+    'subscription.status_changed' => 'تغيّرت حالة الاشتراك',
+    'payment.recorded' => 'سُجّلت دفعة',
 ];

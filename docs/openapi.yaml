@@ -15,7 +15,8 @@ info:
     - Money-moving endpoints require an `Idempotency-Key` header (replayed responses carry `Idempotent-Replayed: true`).
     - Auth endpoints are rate limited per IP; exceeding it → 429 `too_many_requests` with `Retry-After`.
 
-    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**.
+    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**, **F04 — subscriptions & payments**, **F05 — attendance**, **F06 — appointments**, **F18 — tasks**.
+    Follows the backend spec **v2**.
 servers:
   - url: /api/v1
 
@@ -24,6 +25,10 @@ tags:
   - name: F01 Account
   - name: F02 Coaches
   - name: F03 Players
+  - name: F04 Subscriptions
+  - name: F05 Attendance
+  - name: F06 Appointments
+  - name: F18 Tasks
 
 paths:
   /auth/login:
@@ -432,7 +437,7 @@ paths:
       - { name: id, in: path, required: true, schema: { type: integer }, description: 'Player id (members.id)' }
     patch:
       tags: [F03 Players]
-      summary: Freeze or unfreeze a player (admin only)
+      summary: Freeze or unfreeze a player (admin, coach)
       requestBody:
         required: true
         content:
@@ -454,7 +459,7 @@ paths:
       - { name: id, in: path, required: true, schema: { type: integer }, description: 'Player id (members.id)' }
     post:
       tags: [F03 Players]
-      summary: New activation code (admin, coach). The previous code stops working.
+      summary: New activation code (admin only). The previous code stops working.
       description: 8 characters (A–Z and 2–9, no O, I, 0, 1), valid 7 days, single use. 5 wrong tries lock activation for 15 minutes.
       responses:
         '200':
@@ -495,6 +500,553 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
         '404': { $ref: '#/components/responses/NotFound' }
+
+  /plans:
+    get:
+      tags: [F04 Subscriptions]
+      summary: All plans (admin). Not paginated.
+      responses:
+        '200':
+          description: Plans
+          content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Plan' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [F04 Subscriptions]
+      summary: Create a plan (admin)
+      requestBody: { $ref: '#/components/requestBodies/SavePlan' }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Plan' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /plans/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [F04 Subscriptions]
+      summary: Update a plan (admin). Existing subscriptions keep their price.
+      requestBody: { $ref: '#/components/requestBodies/SavePlan' }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Plan' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /subscriptions:
+    get:
+      tags: [F04 Subscriptions]
+      summary: All subscriptions (admin)
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: Player name or phone }
+        - { name: status, in: query, schema: { type: string, enum: [pending_payment, active, expired] } }
+        - { name: player_id, in: query, schema: { type: integer } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Subscription' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [F04 Subscriptions]
+      summary: Subscribe a player (admin)
+      description: end_date = start_date + plan months. Status is active when paid_amount equals the price, otherwise pending_payment. A payment is recorded when paid_amount > 0.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, maxLength: 255 }, description: Optional here; honoured when sent. }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [player_id, plan_id, start_date, paid_amount, method]
+              properties:
+                player_id: { type: integer }
+                plan_id: { type: integer, description: 'An active plan' }
+                start_date: { type: string, format: date }
+                paid_amount: { type: string, example: '125000.00', description: 'Decimal, 0 up to the plan price' }
+                method: { type: string, enum: [cash, card, transfer] }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Subscription' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: '`validation_failed` or `over_payment` (paid_amount above the price)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /subscriptions/renew:
+    post:
+      tags: [F04 Subscriptions]
+      summary: Renew (admin). Starts the day after the running subscription ends, otherwise today.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: false, schema: { type: string, maxLength: 255 }, description: Optional here; honoured when sent. }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [player_id, plan_id, paid_amount, method]
+              properties:
+                player_id: { type: integer }
+                plan_id: { type: integer, description: 'An active plan' }
+                paid_amount: { type: string, example: '125000.00', description: 'Decimal, 0 up to the plan price' }
+                method: { type: string, enum: [cash, card, transfer] }
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      subscription: { $ref: '#/components/schemas/Subscription' }
+                      payment: { allOf: [{ $ref: '#/components/schemas/Payment' }], nullable: true, description: null when paid_amount is 0 }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: '`validation_failed` or `over_payment`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /subscriptions/{id}/status:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [F04 Subscriptions]
+      summary: Stop a subscription now (expired) or restore its computed status (active) — admin
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [active, expired] }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Subscription' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`conflict` — the end date has passed, so it cannot become active again (renew instead)', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /subscriptions/{id}/payments:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F04 Subscriptions]
+      summary: Record a payment (admin). Requires Idempotency-Key.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string, maxLength: 255 }, description: 'Same key + same body → the original response is returned again (Idempotent-Replayed: true), nothing is charged twice.' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [amount, method]
+              properties:
+                amount: { type: string, example: '50000.00', description: 'More than 0 and not more than what remains' }
+                method: { type: string, enum: [cash, card, transfer] }
+      responses:
+        '201':
+          description: Recorded
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      payment: { $ref: '#/components/schemas/Payment' }
+                      subscription: { $ref: '#/components/schemas/Subscription' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`idempotency_request_in_progress`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: '`over_payment`, `validation_failed`, `idempotency_key_required` or `idempotency_key_reused`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /payments:
+    get:
+      tags: [F04 Subscriptions]
+      summary: All payments (admin)
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: Payment no, player name or phone }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: method, in: query, schema: { type: string, enum: [cash, card, transfer] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Payment' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /players/{id}/subscriptions:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F04 Subscriptions]
+      summary: A player's subscriptions (admin, coach). Coaches get them without price / paid / remaining.
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Subscription' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /players/{id}/subscription-status:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F04 Subscriptions]
+      summary: Current subscription status (admin, coach, or the player themselves)
+      responses:
+        '200':
+          description: All three are null when the player never subscribed
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      status: { type: string, enum: [pending_payment, active, expired], nullable: true }
+                      end_date: { type: string, format: date, nullable: true }
+                      days_left: { type: integer, nullable: true }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: '`forbidden` — a player asking about another player', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /players/{id}/payments:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F04 Subscriptions]
+      summary: A player's payments (admin)
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Payment' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /attendance:
+    post:
+      tags: [F05 Attendance]
+      summary: Check a player in (admin, coach). Date and time come from the gym's clock.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [player_id]
+              properties:
+                player_id: { type: integer }
+      responses:
+        '201':
+          description: Checked in
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Attendance' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: '`already_checked_in` — once per player per day', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    get:
+      tags: [F05 Attendance]
+      summary: Check-ins of one day, newest first (admin, coach). meta.total is the day's count.
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date }, description: Defaults to today }
+        - { name: player_id, in: query, schema: { type: integer } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Attendance' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /players/{id}/attendance:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F05 Attendance]
+      summary: A player's check-ins in one month (admin, coach)
+      parameters:
+        - { name: month, in: query, schema: { type: string, example: '2026-12' }, description: YYYY-MM, defaults to this month }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: The list, plus days[] (day numbers attended) and count beside data and meta
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Attendance' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+                  days: { type: array, items: { type: integer }, example: [1, 2, 4] }
+                  count: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /appointments:
+    get:
+      tags: [F06 Appointments]
+      summary: Appointments (admin, coach)
+      parameters:
+        - { name: date, in: query, schema: { type: string, format: date } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: status, in: query, schema: { type: string, enum: [scheduled, completed, cancelled] } }
+        - { name: player_id, in: query, schema: { type: integer } }
+        - { name: trainer_id, in: query, schema: { type: integer } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Appointment' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [F06 Appointments]
+      summary: Book an appointment (admin, coach). Starts as scheduled.
+      requestBody: { $ref: '#/components/requestBodies/SaveAppointment' }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Appointment' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /appointments/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [F06 Appointments]
+      summary: Change an appointment (admin, coach). Only while scheduled.
+      requestBody: { $ref: '#/components/requestBodies/SaveAppointment' }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Appointment' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`conflict` — the appointment is completed or cancelled', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /appointments/{id}/status:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [F06 Appointments]
+      summary: Complete or cancel (admin, coach). Only a scheduled appointment can change.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [scheduled, completed, cancelled] }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Appointment' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`conflict` — already completed or cancelled', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /players/{id}/appointments:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F06 Appointments]
+      summary: A player's appointments (admin, coach)
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Appointment' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /tasks:
+    get:
+      tags: [F18 Tasks]
+      summary: Tasks (admin, coach). Open tasks first, then by due date.
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [new, in_progress, done] } }
+        - { name: assignee_id, in: query, schema: { type: integer } }
+        - { name: player_id, in: query, schema: { type: integer } }
+        - { name: priority, in: query, schema: { type: string, enum: [low, medium, high] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Task' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [F18 Tasks]
+      summary: Create a task (admin, coach). Starts as new.
+      requestBody: { $ref: '#/components/requestBodies/SaveTask' }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Task' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /tasks/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [F18 Tasks]
+      summary: Update a task (admin, coach)
+      requestBody: { $ref: '#/components/requestBodies/SaveTask' }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Task' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /tasks/{id}/status:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [F18 Tasks]
+      summary: Change the status (admin, coach). Any status can follow any other.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [status]
+              properties:
+                status: { type: string, enum: [new, in_progress, done] }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Task' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /lookups/staff:
+    get:
+      tags: [F18 Tasks]
+      summary: Coaches and admins that are not disabled, for assignee / trainer pickers (admin, coach). Not paginated.
+      responses:
+        '200':
+          description: Staff, sorted by name
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items: { type: object, properties: { id: { type: integer }, name: { type: string }, role: { type: string, enum: [admin, coach] } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
 
 components:
   securitySchemes:
@@ -558,7 +1110,7 @@ components:
         subscription:
           type: object
           nullable: true
-          description: Current subscription. Always null until F04 (subscriptions).
+          description: The newest subscription, or null if the player never subscribed.
           properties:
             status: { type: string, enum: [pending_payment, active, expired] }
             end_date: { type: string, format: date }
@@ -570,18 +1122,98 @@ components:
           properties:
             counts:
               type: object
-              additionalProperties: { type: integer }
-              description: One number per tab of the player screen. Empty for now; later features add their keys.
+              description: One number per tab of the player screen. `payments` is sent to admins only.
+              properties:
+                subscriptions: { type: integer }
+                attendance: { type: integer }
+                appointments: { type: integer }
+                tasks: { type: integer }
+                payments: { type: integer }
 
     TimelineEntry:
       type: object
       properties:
         type:
           type: string
-          enum: [player.created, player.updated, player.coach_changed, player.frozen, player.unfrozen, activation_code.issued, activation_code.revoked, account.activated, account.phone_changed]
-        icon: { type: string, enum: [user_plus, edit, swap, pause, play, key, key_off, check, phone, info] }
+          enum: [player.created, player.updated, player.coach_changed, player.frozen, player.unfrozen, activation_code.issued, activation_code.revoked, account.activated, account.phone_changed, subscription.created, subscription.renewed, subscription.status_changed, payment.recorded]
+        icon: { type: string, enum: [user_plus, edit, swap, pause, play, key, key_off, check, phone, card, refresh, cash, info] }
         text: { type: string, description: Ready to display, in the Accept-Language language }
         at: { type: string, format: date-time }
+
+    Plan:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        months: { type: integer }
+        price: { type: string, example: '125000.00' }
+        currency: { type: string, example: SYP }
+        active: { type: boolean }
+
+    Subscription:
+      type: object
+      description: price, paid, remaining and currency are sent to admins only.
+      properties:
+        id: { type: integer }
+        player: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        plan: { type: object, properties: { id: { type: integer }, name: { type: string }, months: { type: integer } } }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date }
+        status: { type: string, enum: [pending_payment, active, expired] }
+        price: { type: string, example: '330000.00' }
+        paid: { type: string, example: '100000.00' }
+        remaining: { type: string, example: '230000.00' }
+        currency: { type: string, example: SYP }
+
+    Payment:
+      type: object
+      properties:
+        id: { type: integer }
+        no: { type: string, example: PAY-000012 }
+        subscription_id: { type: integer }
+        player: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        service: { type: string, description: The plan name }
+        total: { type: string, description: Subscription price }
+        paid: { type: string, description: This payment }
+        remaining: { type: string, description: Left to pay after this payment }
+        currency: { type: string, example: SYP }
+        method: { type: string, enum: [cash, card, transfer] }
+        paid_on: { type: string, format: date }
+        processed_by: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string } } }
+        status: { type: string, example: completed }
+
+    Attendance:
+      type: object
+      properties:
+        id: { type: integer }
+        player: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        date: { type: string, format: date }
+        time: { type: string, example: '09:15' }
+        recorded_by: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string } } }
+
+    Appointment:
+      type: object
+      properties:
+        id: { type: integer }
+        player: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        trainer: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        date: { type: string, format: date }
+        time: { type: string, example: '17:30' }
+        type: { type: string, enum: [personal_training, assessment, follow_up] }
+        status: { type: string, enum: [scheduled, completed, cancelled] }
+        notes: { type: string, nullable: true }
+
+    Task:
+      type: object
+      properties:
+        id: { type: integer }
+        title: { type: string }
+        description: { type: string, nullable: true }
+        assignee: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        due_date: { type: string, format: date, nullable: true }
+        priority: { type: string, enum: [low, medium, high] }
+        status: { type: string, enum: [new, in_progress, done] }
+        player: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string } } }
 
     ActivationCode:
       type: object
@@ -616,6 +1248,8 @@ components:
             - activation_code_expired
             - activation_locked
             - activation_not_allowed
+            - conflict
+            - already_pending_request
             - already_checked_in
             - insufficient_stock
             - over_receipt
@@ -662,6 +1296,49 @@ components:
               phone: { type: string, example: '0991234567' }
               coach_id: { type: integer, nullable: true, description: 'A coach that is not disabled' }
               join_date: { type: string, format: date, description: 'Create only. Defaults to today.' }
+
+    SavePlan:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, months, price]
+            properties:
+              name: { type: string, maxLength: 100 }
+              months: { type: integer, minimum: 1, maximum: 60 }
+              price: { type: string, example: '125000.00' }
+              active: { type: boolean, default: true }
+
+    SaveAppointment:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [player_id, trainer_id, date, time, type]
+            properties:
+              player_id: { type: integer }
+              trainer_id: { type: integer, description: A coach or admin that is not disabled (GET /lookups/staff) }
+              date: { type: string, format: date }
+              time: { type: string, example: '17:30', description: HH:mm }
+              type: { type: string, enum: [personal_training, assessment, follow_up] }
+              notes: { type: string, nullable: true }
+
+    SaveTask:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [title, assignee_id]
+            properties:
+              title: { type: string, maxLength: 150 }
+              description: { type: string, nullable: true }
+              assignee_id: { type: integer, description: Someone from GET /lookups/staff }
+              due_date: { type: string, format: date, nullable: true }
+              priority: { type: string, enum: [low, medium, high], default: medium }
+              player_id: { type: integer, nullable: true }
 
   responses:
     Player:

@@ -24,8 +24,11 @@ class PlayerResource extends ApiResource
             'status' => $this->status->value,
             'account_status' => $this->account_status->value,
             'coach' => $this->coach ? ['id' => $this->coach->id, 'name' => $this->coach->name] : null,
-            // { status, end_date } of the current subscription. Always null until F04 (subscriptions).
-            'subscription' => null,
+            // The newest subscription, or null if the player never subscribed.
+            'subscription' => $this->currentSubscription ? [
+                'status' => $this->currentSubscription->status->value,
+                'end_date' => $this->date($this->currentSubscription->end_date),
+            ] : null,
         ];
     }
 }

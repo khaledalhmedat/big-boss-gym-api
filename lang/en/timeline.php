@@ -11,4 +11,8 @@ return [
     'activation_code.revoked' => 'Activation code cancelled',
     'account.activated' => 'Player activated the app account',
     'account.phone_changed' => 'Phone number changed',
+    'subscription.created' => 'Subscribed to a new plan',
+    'subscription.renewed' => 'Renewed the subscription',
+    'subscription.status_changed' => 'Subscription status changed',
+    'payment.recorded' => 'Payment recorded',
 ];

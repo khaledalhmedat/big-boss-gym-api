@@ -34,6 +34,10 @@ class PlayerService
         'activation_code.revoked' => 'key_off',
         'account.activated' => 'check',
         'account.phone_changed' => 'phone',
+        'subscription.created' => 'card',
+        'subscription.renewed' => 'refresh',
+        'subscription.status_changed' => 'card',
+        'payment.recorded' => 'cash',
     ];
 
     public function __construct(

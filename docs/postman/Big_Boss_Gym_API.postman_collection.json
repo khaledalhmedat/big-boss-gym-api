@@ -1,8 +1,8 @@
 {
   "info": {
-    "_postman_id": "dc5c7bd4-d365-4c91-9e47-0763fa5bedf7",
+    "_postman_id": "f616e69d-7aba-4565-a05d-0a63c721fbcf",
     "name": "Big Boss Gym API",
-    "description": "Big Boss Gym backend, API v1.\n\n1. Set `base_url` (default `http://127.0.0.1:8000/api/v1` for `php artisan serve`).\n2. Run any **Login** request: the token is saved in `token` and used by every other request.\n3. Change `lang` to `en` for English error messages.\n\nEvery request sends `Accept: application/json` and `Accept-Language: {{lang}}` (collection pre-request script).\nErrors always look like `{ message, code, errors }`.",
+    "description": "Big Boss Gym backend, API v1 (backend spec v2).\n\n1. Set `base_url` (default `http://127.0.0.1:8000/api/v1` for `php artisan serve`).\n2. Run any **Login** request: the token is saved in `token` and used by every other request.\n3. Change `lang` to `en` for English error messages.\n\nEvery request sends `Accept: application/json` and `Accept-Language: {{lang}}` (collection pre-request script).\nErrors always look like `{ message, code, errors }`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
   },
   "auth": {
@@ -22,7 +22,8 @@
         "type": "text/javascript",
         "exec": [
           "pm.request.headers.upsert({ key: 'Accept', value: 'application/json' });",
-          "pm.request.headers.upsert({ key: 'Accept-Language', value: pm.collectionVariables.get('lang') || 'ar' });"
+          "pm.request.headers.upsert({ key: 'Accept-Language', value: pm.collectionVariables.get('lang') || 'ar' });",
+          "pm.collectionVariables.set('today', new Date().toISOString().slice(0, 10));"
         ]
       }
     }
@@ -90,6 +91,26 @@
     },
     {
       "key": "player_code",
+      "value": ""
+    },
+    {
+      "key": "today",
+      "value": ""
+    },
+    {
+      "key": "plan_id",
+      "value": ""
+    },
+    {
+      "key": "subscription_id",
+      "value": ""
+    },
+    {
+      "key": "appointment_id",
+      "value": ""
+    },
+    {
+      "key": "task_id",
       "value": ""
     }
   ],
@@ -1690,7 +1711,7 @@
                 "activation-code"
               ]
             },
-            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. The previous code stops working. 409 activation_not_allowed if the player already activated."
+            "description": "Role: admin only (coaches get 403). The previous code stops working. 409 activation_not_allowed if the player already activated."
           },
           "response": [
             {
@@ -1839,7 +1860,7 @@
           ]
         },
         {
-          "name": "Freeze player (admin)",
+          "name": "Freeze player",
           "request": {
             "method": "PATCH",
             "header": [],
@@ -1854,7 +1875,7 @@
                 "status"
               ]
             },
-            "description": "Role: admin only (coaches get 403). status = active | frozen.",
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. status = active | frozen.",
             "body": {
               "mode": "raw",
               "raw": "{\n  \"status\": \"frozen\"\n}",
@@ -1893,7 +1914,7 @@
           ]
         },
         {
-          "name": "Unfreeze player (admin)",
+          "name": "Unfreeze player",
           "request": {
             "method": "PATCH",
             "header": [],
@@ -1973,6 +1994,1377 @@
                 }
               ],
               "body": "{\n  \"data\": [\n    {\n      \"type\": \"player.unfrozen\",\n      \"icon\": \"play\",\n      \"text\": \"أُلغي تجميد اللاعب\",\n      \"at\": \"2026-12-19T10:05:00Z\"\n    },\n    {\n      \"type\": \"account.activated\",\n      \"icon\": \"check\",\n      \"text\": \"فعّل اللاعب حسابه في التطبيق\",\n      \"at\": \"2026-12-19T10:03:00Z\"\n    },\n    {\n      \"type\": \"player.created\",\n      \"icon\": \"user_plus\",\n      \"text\": \"أُضيف اللاعب إلى النادي\",\n      \"at\": \"2026-12-19T10:00:00Z\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 3,\n    \"last_page\": 1\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "06 - Subscriptions & Payments (F04)",
+      "description": "Admin only (coaches may read a player's subscriptions without amounts). Run the Players folder first: these requests use `player_id`. Money is always a decimal string like \"125000.00\".",
+      "item": [
+        {
+          "name": "List plans",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans"
+              ]
+            },
+            "description": "Role: admin only. Run **Login - Admin** first. Not paginated: { data: [...] } without meta."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 1,\n      \"name\": \"Monthly\",\n      \"months\": 1,\n      \"price\": \"125000.00\",\n      \"currency\": \"SYP\",\n      \"active\": true\n    }\n  ]\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create plan",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans"
+              ]
+            },
+            "description": "Role: admin only. Run **Login - Admin** first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Monthly (Postman)\",\n  \"months\": 1,\n  \"price\": \"125000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 4,\n    \"name\": \"Monthly (Postman)\",\n    \"months\": 1,\n    \"price\": \"125000.00\",\n    \"currency\": \"SYP\",\n    \"active\": true\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('plan_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update plan",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/plans/{{plan_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "plans",
+                "{{plan_id}}"
+              ]
+            },
+            "description": "Role: admin only. Run **Login - Admin** first. Existing subscriptions keep the price they were sold at.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Monthly (Postman)\",\n  \"months\": 1,\n  \"price\": \"125000.00\",\n  \"active\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create subscription (part paid)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/subscriptions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "subscriptions"
+              ]
+            },
+            "description": "Role: admin only. Run **Login - Admin** first. end_date = start_date + plan months. Fully paid → active, otherwise pending_payment. paid_amount above the price → 422 over_payment. Idempotency-Key is optional here.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"player_id\": \"{{player_id}}\",\n  \"plan_id\": \"{{plan_id}}\",\n  \"start_date\": \"{{today}}\",\n  \"paid_amount\": \"50000\",\n  \"method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 5,\n    \"player\": {\n      \"id\": 3,\n      \"name\": \"Player Omar\"\n    },\n    \"plan\": {\n      \"id\": 1,\n      \"name\": \"Monthly\",\n      \"months\": 1\n    },\n    \"start_date\": \"2026-12-20\",\n    \"end_date\": \"2027-01-20\",\n    \"status\": \"pending_payment\",\n    \"price\": \"125000.00\",\n    \"paid\": \"50000.00\",\n    \"remaining\": \"75000.00\",\n    \"currency\": \"SYP\"\n  }\n}"
+            },
+            {
+              "name": "422 over_payment",
+              "status": "",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"المبلغ المدفوع يتجاوز الرصيد المتبقي.\",\n  \"code\": \"over_payment\",\n  \"errors\": {\n    \"paid_amount\": [\n      \"المبلغ المدفوع يتجاوز الرصيد المتبقي.\"\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('subscription_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add payment (pays the rest)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/subscriptions/{{subscription_id}}/payments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "subscriptions",
+                "{{subscription_id}}",
+                "payments"
+              ]
+            },
+            "description": "Role: admin only. Run **Login - Admin** first. Requires the Idempotency-Key header (Postman sends a new {{$guid}} each time). Resending the same key returns the first response with Idempotent-Replayed: true and charges nothing.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"75000\",\n  \"method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"payment\": {\n      \"id\": 9,\n      \"no\": \"PAY-000009\",\n      \"subscription_id\": 5,\n      \"player\": {\n        \"id\": 3,\n        \"name\": \"Player Omar\"\n      },\n      \"service\": \"Monthly\",\n      \"total\": \"125000.00\",\n      \"paid\": \"75000.00\",\n      \"remaining\": \"0.00\",\n      \"currency\": \"SYP\",\n      \"method\": \"cash\",\n      \"paid_on\": \"2026-12-20\",\n      \"processed_by\": {\n        \"id\": 1,\n        \"name\": \"Big Boss Admin\"\n      },\n      \"status\": \"completed\"\n    },\n    \"subscription\": {\n      \"id\": 5,\n      \"player\": {\n        \"id\": 3,\n        \"name\": \"Player Omar\"\n      },\n      \"plan\": {\n        \"id\": 1,\n        \"name\": \"Monthly\",\n        \"months\": 1\n      },\n      \"start_date\": \"2026-12-20\",\n      \"end_date\": \"2027-01-20\",\n      \"status\": \"active\",\n      \"price\": \"125000.00\",\n      \"paid\": \"125000.00\",\n      \"remaining\": \"0.00\",\n      \"currency\": \"SYP\"\n    }\n  }\n}"
+            },
+            {
+              "name": "422 over_payment",
+              "status": "",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"المبلغ المدفوع يتجاوز الرصيد المتبقي.\",\n  \"code\": \"over_payment\",\n  \"errors\": {\n    \"amount\": [\n      \"المبلغ المدفوع يتجاوز الرصيد المتبقي.\"\n    ]\n  }\n}"
+            },
+            {
+              "name": "422 idempotency_key_required",
+              "status": "",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"الترويسة Idempotency-Key مطلوبة لهذه العملية.\",\n  \"code\": \"idempotency_key_required\",\n  \"errors\": {\n    \"Idempotency-Key\": [\n      \"الترويسة Idempotency-Key مطلوبة لهذه العملية.\"\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Renew subscription",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/subscriptions/renew",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "subscriptions",
+                "renew"
+              ]
+            },
+            "description": "Role: admin only. Run **Login - Admin** first. Starts the day after the running subscription ends, otherwise today. Returns { subscription, payment } (payment null when nothing paid).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"player_id\": \"{{player_id}}\",\n  \"plan_id\": \"{{plan_id}}\",\n  \"paid_amount\": \"125000\",\n  \"method\": \"card\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"subscription\": {\n      \"id\": 6,\n      \"player\": {\n        \"id\": 3,\n        \"name\": \"Player Omar\"\n      },\n      \"plan\": {\n        \"id\": 1,\n        \"name\": \"Monthly\",\n        \"months\": 1\n      },\n      \"start_date\": \"2027-01-21\",\n      \"end_date\": \"2027-02-21\",\n      \"status\": \"active\",\n      \"price\": \"125000.00\",\n      \"paid\": \"125000.00\",\n      \"remaining\": \"0.00\",\n      \"currency\": \"SYP\"\n    },\n    \"payment\": {\n      \"id\": 10,\n      \"no\": \"PAY-000010\",\n      \"subscription_id\": 6,\n      \"player\": {\n        \"id\": 3,\n        \"name\": \"Player Omar\"\n      },\n      \"service\": \"Monthly\",\n      \"total\": \"125000.00\",\n      \"paid\": \"125000.00\",\n      \"remaining\": \"0.00\",\n      \"currency\": \"SYP\",\n      \"method\": \"card\",\n      \"paid_on\": \"2026-12-20\",\n      \"processed_by\": {\n        \"id\": 1,\n        \"name\": \"Big Boss Admin\"\n      },\n      \"status\": \"completed\"\n    }\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Stop subscription (expired)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/subscriptions/{{subscription_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "subscriptions",
+                "{{subscription_id}}",
+                "status"
+              ]
+            },
+            "description": "Role: admin only. Run **Login - Admin** first. `expired` stops it now; `active` restores the computed status (409 conflict if its end date has passed).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"expired\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Restore subscription (active)",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/subscriptions/{{subscription_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "subscriptions",
+                "{{subscription_id}}",
+                "status"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"active\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "409 conflict",
+              "status": "",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"لا يمكن تنفيذ هذا الإجراء في الحالة الحالية.\",\n  \"code\": \"conflict\",\n  \"errors\": {}\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List subscriptions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/subscriptions?q=&status=&player_id=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "subscriptions"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "player_id",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Role: admin only. Run **Login - Admin** first."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 5,\n      \"player\": {\n        \"id\": 3,\n        \"name\": \"Player Omar\"\n      },\n      \"plan\": {\n        \"id\": 1,\n        \"name\": \"Monthly\",\n        \"months\": 1\n      },\n      \"start_date\": \"2026-12-20\",\n      \"end_date\": \"2027-01-20\",\n      \"status\": \"pending_payment\",\n      \"price\": \"125000.00\",\n      \"paid\": \"50000.00\",\n      \"remaining\": \"75000.00\",\n      \"currency\": \"SYP\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 1,\n    \"last_page\": 1\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Player subscriptions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/subscriptions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "subscriptions"
+              ]
+            },
+            "description": "Roles: admin, coach. Coaches get the same list without price, paid, remaining and currency."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Player subscription status",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/subscription-status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "subscription-status"
+              ]
+            },
+            "description": "Roles: admin, coach, and the player themselves (another player → 403). Nulls if never subscribed."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"status\": \"active\",\n    \"end_date\": \"2027-02-21\",\n    \"days_left\": 63\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List payments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/payments?q=&from=&to=&method=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "payments"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                },
+                {
+                  "key": "method",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Role: admin only. Run **Login - Admin** first. q searches payment no, player name and phone."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 9,\n      \"no\": \"PAY-000009\",\n      \"subscription_id\": 5,\n      \"player\": {\n        \"id\": 3,\n        \"name\": \"Player Omar\"\n      },\n      \"service\": \"Monthly\",\n      \"total\": \"125000.00\",\n      \"paid\": \"75000.00\",\n      \"remaining\": \"0.00\",\n      \"currency\": \"SYP\",\n      \"method\": \"cash\",\n      \"paid_on\": \"2026-12-20\",\n      \"processed_by\": {\n        \"id\": 1,\n        \"name\": \"Big Boss Admin\"\n      },\n      \"status\": \"completed\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 1,\n    \"last_page\": 1\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Player payments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/payments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "payments"
+              ]
+            },
+            "description": "Role: admin only. Run **Login - Admin** first."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "07 - Attendance (F05)",
+      "description": "Admins and coaches. Dates and times follow the gym's clock (Asia/Damascus).",
+      "item": [
+        {
+          "name": "Check in player",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/attendance",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "attendance"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Once per player per day: a second check-in → 409 already_checked_in.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"player_id\": \"{{player_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"player\": {\n      \"id\": 3,\n      \"name\": \"Player Omar\"\n    },\n    \"date\": \"2026-12-20\",\n    \"time\": \"09:15\",\n    \"recorded_by\": {\n      \"id\": 2,\n      \"name\": \"Demo Coach\"\n    }\n  }\n}"
+            },
+            {
+              "name": "409 already_checked_in",
+              "status": "",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"تم تسجيل حضور اللاعب اليوم مسبقًا.\",\n  \"code\": \"already_checked_in\",\n  \"errors\": {}\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Today's attendance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/attendance?date=&player_id=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "attendance"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": ""
+                },
+                {
+                  "key": "player_id",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. date defaults to today. meta.total = number of check-ins that day."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 1,\n      \"player\": {\n        \"id\": 3,\n        \"name\": \"Player Omar\"\n      },\n      \"date\": \"2026-12-20\",\n      \"time\": \"09:15\",\n      \"recorded_by\": {\n        \"id\": 2,\n        \"name\": \"Demo Coach\"\n      }\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 1,\n    \"last_page\": 1\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Player attendance (month)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/attendance?month=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "attendance"
+              ],
+              "query": [
+                {
+                  "key": "month",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. month = YYYY-MM (default: this month). days[] and count come beside data and meta."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 1,\n      \"player\": {\n        \"id\": 3,\n        \"name\": \"Player Omar\"\n      },\n      \"date\": \"2026-12-20\",\n      \"time\": \"09:15\",\n      \"recorded_by\": {\n        \"id\": 2,\n        \"name\": \"Demo Coach\"\n      }\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 3,\n    \"last_page\": 1\n  },\n  \"days\": [\n    1,\n    2,\n    20\n  ],\n  \"count\": 3\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "08 - Appointments (F06)",
+      "description": "Admins and coaches. Uses `player_id` and `demo_coach_id` (run Lookup coaches) as the trainer.",
+      "item": [
+        {
+          "name": "Book appointment",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/appointments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "appointments"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. type = personal_training | assessment | follow_up. trainer = a coach or admin (GET /lookups/staff). Starts as scheduled.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"player_id\": \"{{player_id}}\",\n  \"trainer_id\": \"{{demo_coach_id}}\",\n  \"date\": \"2026-12-30\",\n  \"time\": \"17:30\",\n  \"type\": \"assessment\",\n  \"notes\": \"Bring shoes\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"player\": {\n      \"id\": 3,\n      \"name\": \"Player Omar\"\n    },\n    \"trainer\": {\n      \"id\": 2,\n      \"name\": \"Demo Coach\"\n    },\n    \"date\": \"2026-12-22\",\n    \"time\": \"17:30\",\n    \"type\": \"assessment\",\n    \"status\": \"scheduled\",\n    \"notes\": \"Bring shoes\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('appointment_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update appointment",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/appointments/{{appointment_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "appointments",
+                "{{appointment_id}}"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Only while scheduled; otherwise 409 conflict.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"player_id\": \"{{player_id}}\",\n  \"trainer_id\": \"{{demo_coach_id}}\",\n  \"date\": \"2026-12-31\",\n  \"time\": \"18:00\",\n  \"type\": \"follow_up\",\n  \"notes\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Complete appointment",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/appointments/{{appointment_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "appointments",
+                "{{appointment_id}}",
+                "status"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. scheduled → completed or cancelled, once.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"completed\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"player\": {\n      \"id\": 3,\n      \"name\": \"Player Omar\"\n    },\n    \"trainer\": {\n      \"id\": 2,\n      \"name\": \"Demo Coach\"\n    },\n    \"date\": \"2026-12-22\",\n    \"time\": \"17:30\",\n    \"type\": \"assessment\",\n    \"status\": \"completed\",\n    \"notes\": \"Bring shoes\"\n  }\n}"
+            },
+            {
+              "name": "409 conflict",
+              "status": "",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"لا يمكن تنفيذ هذا الإجراء في الحالة الحالية.\",\n  \"code\": \"conflict\",\n  \"errors\": {}\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List appointments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/appointments?date=&from=&to=&status=&player_id=&trainer_id=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "appointments"
+              ],
+              "query": [
+                {
+                  "key": "date",
+                  "value": ""
+                },
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "player_id",
+                  "value": ""
+                },
+                {
+                  "key": "trainer_id",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 1,\n      \"player\": {\n        \"id\": 3,\n        \"name\": \"Player Omar\"\n      },\n      \"trainer\": {\n        \"id\": 2,\n        \"name\": \"Demo Coach\"\n      },\n      \"date\": \"2026-12-22\",\n      \"time\": \"17:30\",\n      \"type\": \"assessment\",\n      \"status\": \"scheduled\",\n      \"notes\": \"Bring shoes\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 1,\n    \"last_page\": 1\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Player appointments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/appointments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "appointments"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "09 - Tasks (F18)",
+      "description": "Admins and coaches. Uses `demo_coach_id` as the assignee and `player_id`.",
+      "item": [
+        {
+          "name": "Lookup staff",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/lookups/staff",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "lookups",
+                "staff"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Coaches and admins that are not disabled, for assignee and trainer pickers. Not paginated."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 1,\n      \"name\": \"Big Boss Admin\",\n      \"role\": \"admin\"\n    },\n    {\n      \"id\": 2,\n      \"name\": \"Demo Coach\",\n      \"role\": \"coach\"\n    }\n  ]\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create task",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/tasks",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Starts as new. priority = low | medium | high (default medium). player_id and due_date are optional.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Call the player\",\n  \"description\": \"About renewal\",\n  \"assignee_id\": \"{{demo_coach_id}}\",\n  \"due_date\": \"2026-12-25\",\n  \"priority\": \"high\",\n  \"player_id\": \"{{player_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"title\": \"Call the player\",\n    \"description\": \"About renewal\",\n    \"assignee\": {\n      \"id\": 2,\n      \"name\": \"Demo Coach\"\n    },\n    \"due_date\": \"2026-12-25\",\n    \"priority\": \"high\",\n    \"status\": \"new\",\n    \"player\": {\n      \"id\": 3,\n      \"name\": \"Player Omar\"\n    }\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('task_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update task",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/tasks/{{task_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks",
+                "{{task_id}}"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"title\": \"Call the player today\",\n  \"assignee_id\": \"{{demo_coach_id}}\",\n  \"priority\": \"medium\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Task in progress",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/tasks/{{task_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks",
+                "{{task_id}}",
+                "status"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. status = new | in_progress | done, in any order.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"in_progress\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List tasks",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/tasks?status=&assignee_id=&player_id=&priority=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "tasks"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "assignee_id",
+                  "value": ""
+                },
+                {
+                  "key": "player_id",
+                  "value": ""
+                },
+                {
+                  "key": "priority",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Open tasks first, then by due date."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 1,\n      \"title\": \"Call the player\",\n      \"description\": \"About renewal\",\n      \"assignee\": {\n        \"id\": 2,\n        \"name\": \"Demo Coach\"\n      },\n      \"due_date\": \"2026-12-25\",\n      \"priority\": \"high\",\n      \"status\": \"new\",\n      \"player\": {\n        \"id\": 3,\n        \"name\": \"Player Omar\"\n      }\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 1,\n    \"last_page\": 1\n  }\n}"
             }
           ],
           "event": [
@@ -2378,6 +3770,181 @@
                   "pm.test('Status is 422', () => pm.response.to.have.status(422));",
                   "const res = pm.response.json();",
                   "pm.test('code = validation_failed', () => pm.expect(res.code).to.eql('validation_failed'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "422 - payment above what remains",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/subscriptions/{{subscription_id}}/payments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "subscriptions",
+                "{{subscription_id}}",
+                "payments"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"999999999\",\n  \"method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = over_payment', () => pm.expect(res.code).to.eql('over_payment'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "422 - payment without Idempotency-Key",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/subscriptions/{{subscription_id}}/payments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "subscriptions",
+                "{{subscription_id}}",
+                "payments"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"amount\": \"1\",\n  \"method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = idempotency_key_required', () => pm.expect(res.code).to.eql('idempotency_key_required'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409 - second check-in today",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/attendance",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "attendance"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"player_id\": \"{{player_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = already_checked_in', () => pm.expect(res.code).to.eql('already_checked_in'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409 - change a completed appointment",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/appointments/{{appointment_id}}/status",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "appointments",
+                "{{appointment_id}}",
+                "status"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"status\": \"cancelled\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = conflict', () => pm.expect(res.code).to.eql('conflict'));",
                   "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
                 ]
               }

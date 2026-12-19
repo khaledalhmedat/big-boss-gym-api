@@ -66,12 +66,18 @@ class PlayerTest extends TestCase
     }
 
     #[Test]
-    public function only_admins_can_freeze_a_player(): void
+    public function coaches_can_freeze_but_only_admins_issue_a_new_code(): void
     {
         $member = Member::factory()->create();
 
+        // v2: freezing is open to coaches.
+        $this->actingWithToken($this->coach)->patchJson(self::API."/players/{$member->id}/status", ['status' => 'frozen'])
+            ->assertOk()
+            ->assertJsonPath('data.status', 'frozen');
+
+        // v2: a new activation code is admin only.
         $this->assertApiError(
-            $this->actingWithToken($this->coach)->patchJson(self::API."/players/{$member->id}/status", ['status' => 'frozen']),
+            $this->actingWithToken($this->coach)->postJson(self::API."/players/{$member->id}/activation-code"),
             403,
             'forbidden',
         );
@@ -296,7 +302,7 @@ class PlayerTest extends TestCase
     {
         $data = $this->createPlayer();
 
-        $new = $this->actingWithToken($this->coach)->postJson(self::API."/players/{$data['player']['id']}/activation-code")
+        $new = $this->actingWithToken($this->admin)->postJson(self::API."/players/{$data['player']['id']}/activation-code")
             ->assertOk()
             ->assertJsonStructure(['data' => ['code', 'expires_at']])
             ->json('data.code');
