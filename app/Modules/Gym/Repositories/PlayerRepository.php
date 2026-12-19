@@ -43,7 +43,7 @@ class PlayerRepository
     public function findWithCountsOrFail(int $id): Member
     {
         return $this->players()
-            ->withCount(['subscriptions', 'payments', 'attendances', 'appointments', 'tasks'])
+            ->withCount(['subscriptions', 'payments', 'attendances', 'appointments', 'tasks', 'measurements', 'photos', 'workoutSessions'])
             ->findOrFail($id);
     }
 

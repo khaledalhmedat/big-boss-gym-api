@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "f616e69d-7aba-4565-a05d-0a63c721fbcf",
+    "_postman_id": "4e1f06e7-b180-44d5-970c-efe8b8bfed32",
     "name": "Big Boss Gym API",
     "description": "Big Boss Gym backend, API v1 (backend spec v2).\n\n1. Set `base_url` (default `http://127.0.0.1:8000/api/v1` for `php artisan serve`).\n2. Run any **Login** request: the token is saved in `token` and used by every other request.\n3. Change `lang` to `en` for English error messages.\n\nEvery request sends `Accept: application/json` and `Accept-Language: {{lang}}` (collection pre-request script).\nErrors always look like `{ message, code, errors }`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -111,6 +111,46 @@
     },
     {
       "key": "task_id",
+      "value": ""
+    },
+    {
+      "key": "photo_id",
+      "value": ""
+    },
+    {
+      "key": "exercise_id",
+      "value": ""
+    },
+    {
+      "key": "exercise2_id",
+      "value": ""
+    },
+    {
+      "key": "program_id",
+      "value": ""
+    },
+    {
+      "key": "day_id",
+      "value": ""
+    },
+    {
+      "key": "day2_id",
+      "value": ""
+    },
+    {
+      "key": "day_exercise_id",
+      "value": ""
+    },
+    {
+      "key": "assignment_id",
+      "value": ""
+    },
+    {
+      "key": "session_id",
+      "value": ""
+    },
+    {
+      "key": "performance_id",
       "value": ""
     }
   ],
@@ -3382,6 +3422,1723 @@
       ]
     },
     {
+      "name": "10 - Measurements & Photos (F07)",
+      "description": "Admins and coaches. Uses `player_id` from the Players folder. Measurement values are JSON numbers (82.5). Photos need `php artisan storage:link` once, and APP_URL set to the server address.",
+      "item": [
+        {
+          "name": "Add measurement (older)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/measurements",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "measurements"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-11-21\",\n  \"weight\": 84,\n  \"body_fat\": 20,\n  \"waist\": 92\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add measurement",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/measurements",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "measurements"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. At least one value. body_fat is a percentage (0–100).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{today}}\",\n  \"weight\": 82.5,\n  \"height\": 178,\n  \"body_fat\": 18.7,\n  \"waist\": 90,\n  \"chest\": 102,\n  \"arm\": 36.5,\n  \"thigh\": 58\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 2,\n    \"player_id\": 3,\n    \"date\": \"2026-12-21\",\n    \"weight\": 82.5,\n    \"height\": 178,\n    \"body_fat\": 18.7,\n    \"waist\": 90,\n    \"chest\": 102,\n    \"arm\": 36.5,\n    \"thigh\": 58,\n    \"notes\": null\n  }\n}"
+            },
+            {
+              "name": "422 validation_failed",
+              "status": "",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"الحقل الوزن مطلوب عند عدم وجود الطول / نسبة الدهون / الخصر / الصدر / الذراع / الفخذ.\",\n  \"code\": \"validation_failed\",\n  \"errors\": {\n    \"weight\": [\n      \"الحقل الوزن مطلوب ...\"\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Player measurements",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/measurements",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "measurements"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Newest first, not paginated, with latest_delta = latest minus the previous one (null with a single measurement)."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 2,\n      \"player_id\": 3,\n      \"date\": \"2026-12-21\",\n      \"weight\": 82.5,\n      \"height\": 178,\n      \"body_fat\": 18.7,\n      \"waist\": 90,\n      \"chest\": 102,\n      \"arm\": 36.5,\n      \"thigh\": 58,\n      \"notes\": null\n    }\n  ],\n  \"latest_delta\": {\n    \"weight\": -1.5,\n    \"height\": null,\n    \"body_fat\": -1.3,\n    \"waist\": -2,\n    \"chest\": null,\n    \"arm\": null,\n    \"thigh\": null\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Latest measurement per player",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/measurements?q=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "measurements"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"player\": {\n        \"id\": 3,\n        \"name\": \"Player Omar\"\n      },\n      \"id\": 2,\n      \"player_id\": 3,\n      \"date\": \"2026-12-21\",\n      \"weight\": 82.5,\n      \"height\": 178,\n      \"body_fat\": 18.7,\n      \"waist\": 90,\n      \"chest\": 102,\n      \"arm\": 36.5,\n      \"thigh\": 58,\n      \"notes\": null\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 1,\n    \"last_page\": 1\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload photo",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/photos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "photos"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. multipart/form-data. In Postman, choose the image file in the Body tab first.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": "",
+                  "description": "Pick a jpg / png / webp up to 5 MB"
+                },
+                {
+                  "key": "date",
+                  "value": "{{today}}",
+                  "type": "text"
+                },
+                {
+                  "key": "type",
+                  "value": "before",
+                  "type": "text",
+                  "description": "before | progress | after"
+                },
+                {
+                  "key": "note",
+                  "value": "Front",
+                  "type": "text"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"date\": \"2026-12-21\",\n    \"type\": \"before\",\n    \"note\": \"Front\",\n    \"url\": \"http://127.0.0.1:8000/storage/photos/3/2f0c.jpg\",\n    \"thumb_url\": \"http://127.0.0.1:8000/storage/photos/3/thumbs/2f0c.jpg\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('photo_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Player photos",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/photos",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "photos"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Not paginated."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 1,\n      \"date\": \"2026-12-21\",\n      \"type\": \"before\",\n      \"note\": \"Front\",\n      \"url\": \"http://127.0.0.1:8000/storage/photos/3/2f0c.jpg\",\n      \"thumb_url\": \"http://127.0.0.1:8000/storage/photos/3/thumbs/2f0c.jpg\"\n    }\n  ]\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete photo",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/photos/{{photo_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "photos",
+                "{{photo_id}}"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Deletes the files too."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "11 - Exercises & Programs (F08)",
+      "description": "Admins and coaches. Muscles, type and equipment are fixed English keys that the app translates. Run in order: the requests save exercise_id, program_id, day_id, day_exercise_id and assignment_id.",
+      "item": [
+        {
+          "name": "Create exercise",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/exercises",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "exercises"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bench press (Postman)\",\n  \"primary_muscle\": \"chest\",\n  \"secondary_muscles\": [\n    \"triceps\",\n    \"shoulders\"\n  ],\n  \"type\": \"strength\",\n  \"equipment\": \"barbell\",\n  \"instructions\": \"Lower the bar to the chest\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Bench press\",\n    \"primary_muscle\": \"chest\",\n    \"secondary_muscles\": [\n      \"triceps\",\n      \"shoulders\"\n    ],\n    \"type\": \"strength\",\n    \"equipment\": \"barbell\",\n    \"instructions\": \"Lower the bar to the chest\",\n    \"notes\": null,\n    \"active\": true\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('exercise_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create second exercise",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/exercises",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "exercises"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Squat (Postman)\",\n  \"primary_muscle\": \"legs\",\n  \"secondary_muscles\": [\n    \"glutes\"\n  ],\n  \"type\": \"strength\",\n  \"equipment\": \"barbell\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('exercise2_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update exercise",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/exercises/{{exercise_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "exercises",
+                "{{exercise_id}}"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. PUT replaces the exercise: optional fields left out become empty.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Bench press (Postman)\",\n  \"primary_muscle\": \"chest\",\n  \"secondary_muscles\": [\n    \"triceps\"\n  ],\n  \"type\": \"strength\",\n  \"equipment\": \"barbell\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List exercises",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/exercises?q=&muscle=chest&equipment=&type=&active=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "exercises"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "muscle",
+                  "value": "chest"
+                },
+                {
+                  "key": "equipment",
+                  "value": ""
+                },
+                {
+                  "key": "type",
+                  "value": ""
+                },
+                {
+                  "key": "active",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. muscle matches the primary or a secondary muscle."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 1,\n      \"name\": \"Bench press\",\n      \"primary_muscle\": \"chest\",\n      \"secondary_muscles\": [\n        \"triceps\",\n        \"shoulders\"\n      ],\n      \"type\": \"strength\",\n      \"equipment\": \"barbell\",\n      \"instructions\": \"Lower the bar to the chest\",\n      \"notes\": null,\n      \"active\": true\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 1,\n    \"last_page\": 1\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create program",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/training-programs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "training-programs"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. level = beginner | intermediate | advanced.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman strength\",\n  \"description\": \"Two days a week\",\n  \"goal\": \"strength\",\n  \"level\": \"beginner\",\n  \"weeks\": 8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Postman strength\",\n    \"description\": \"Two days a week\",\n    \"goal\": \"strength\",\n    \"level\": \"beginner\",\n    \"weeks\": 8,\n    \"active\": true,\n    \"days_count\": 0\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('program_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update program",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/training-programs/{{program_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "training-programs",
+                "{{program_id}}"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman strength\",\n  \"description\": \"Two full-body days a week\",\n  \"goal\": \"strength\",\n  \"level\": \"beginner\",\n  \"weeks\": 8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List programs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/training-programs?q=&active=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "training-programs"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "active",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add day",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/training-programs/{{program_id}}/days",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "training-programs",
+                "{{program_id}}",
+                "days"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Added at the end.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Day A\",\n  \"notes\": \"Chest & legs\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Day A\",\n    \"sort_order\": 1,\n    \"notes\": \"Chest & legs\",\n    \"exercises\": []\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('day_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add second day",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/training-programs/{{program_id}}/days",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "training-programs",
+                "{{program_id}}",
+                "days"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Day B\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('day2_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add exercise to day",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/training-days/{{day_id}}/exercises",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "training-days",
+                "{{day_id}}",
+                "exercises"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. The exercise must be active. reps is text (\"8-12\").",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exercise_id\": \"{{exercise_id}}\",\n  \"sets\": 4,\n  \"reps\": \"8-12\",\n  \"rest_seconds\": 90\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"exercise\": {\n      \"id\": 1,\n      \"name\": \"Bench press\",\n      \"primary_muscle\": \"chest\",\n      \"equipment\": \"barbell\"\n    },\n    \"sort_order\": 1,\n    \"sets\": 4,\n    \"reps\": \"8-12\",\n    \"rest_seconds\": 90,\n    \"notes\": null\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('day_exercise_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add second exercise to day",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/training-days/{{day_id}}/exercises",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "training-days",
+                "{{day_id}}",
+                "exercises"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exercise_id\": \"{{exercise2_id}}\",\n  \"sets\": 3,\n  \"reps\": \"10\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update day exercise",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/training-day-exercises/{{day_exercise_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "training-day-exercises",
+                "{{day_exercise_id}}"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Any of sets, reps, rest_seconds, notes.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sets\": 5,\n  \"notes\": \"Slow negatives\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Move day exercise down",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/training-day-exercises/{{day_exercise_id}}/move",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "training-day-exercises",
+                "{{day_exercise_id}}",
+                "move"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Returns the day's exercises in the new order.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"direction\": \"down\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 2,\n      \"exercise\": {\n        \"id\": 1,\n        \"name\": \"Bench press\",\n        \"primary_muscle\": \"chest\",\n        \"equipment\": \"barbell\"\n      },\n      \"sort_order\": 1,\n      \"sets\": 4,\n      \"reps\": \"8-12\",\n      \"rest_seconds\": 90,\n      \"notes\": null\n    },\n    {\n      \"id\": 1,\n      \"exercise\": {\n        \"id\": 1,\n        \"name\": \"Bench press\",\n        \"primary_muscle\": \"chest\",\n        \"equipment\": \"barbell\"\n      },\n      \"sort_order\": 2,\n      \"sets\": 4,\n      \"reps\": \"8-12\",\n      \"rest_seconds\": 90,\n      \"notes\": null\n    }\n  ]\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Move day down",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/training-days/{{day_id}}/move",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "training-days",
+                "{{day_id}}",
+                "move"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Returns the program's days (with exercises) in the new order.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"direction\": \"down\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rename day",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/training-days/{{day_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "training-days",
+                "{{day_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Day A — Push\",\n  \"notes\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get program (days & exercises)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/training-programs/{{program_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "training-programs",
+                "{{program_id}}"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Postman strength\",\n    \"description\": \"Two days a week\",\n    \"goal\": \"strength\",\n    \"level\": \"beginner\",\n    \"weeks\": 8,\n    \"active\": true,\n    \"days_count\": 2,\n    \"days\": [\n      {\n        \"id\": 1,\n        \"name\": \"Day A\",\n        \"sort_order\": 1,\n        \"notes\": null,\n        \"exercises\": [\n          {\n            \"id\": 1,\n            \"exercise\": {\n              \"id\": 1,\n              \"name\": \"Bench press\",\n              \"primary_muscle\": \"chest\",\n              \"equipment\": \"barbell\"\n            },\n            \"sort_order\": 1,\n            \"sets\": 4,\n            \"reps\": \"8-12\",\n            \"rest_seconds\": 90,\n            \"notes\": null\n          }\n        ]\n      }\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assign program to player",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/training-programs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "training-programs"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. The program must be active. Closes the player's previous program. request_id (optional) links a program request (F11).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"training_program_id\": \"{{program_id}}\",\n  \"start_date\": \"{{today}}\",\n  \"end_date\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 4,\n    \"program\": {\n      \"id\": 1,\n      \"name\": \"Postman strength\",\n      \"description\": \"Two days a week\",\n      \"goal\": \"strength\",\n      \"level\": \"beginner\",\n      \"weeks\": 8\n    },\n    \"start_date\": \"2026-12-21\",\n    \"end_date\": null,\n    \"active\": true,\n    \"request_id\": null\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('assignment_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Player training programs",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/training-programs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "training-programs"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. { current, history[] }; current is null when nothing is active."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set assignment end date",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/member-training-programs/{{assignment_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "member-training-programs",
+                "{{assignment_id}}"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. end_date and/or active. Activating one closes the other active one.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_date\": \"2027-02-21\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Deactivate exercise",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/exercises/{{exercise2_id}}/active",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "exercises",
+                "{{exercise2_id}}",
+                "active"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Inactive exercises stay in existing days but cannot be added to new ones.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"active\": false\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete second day",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/training-days/{{day2_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "training-days",
+                "{{day2_id}}"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Deletes the day's exercises too."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "12 - Workouts (F09)",
+      "description": "Admins and coaches. Run the Exercises & Programs folder first.",
+      "item": [
+        {
+          "name": "Start session",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workout-sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workout-sessions"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. The day must belong to the program. exercises[] is a copy of the day's exercises; sets[] starts empty.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"player_id\": \"{{player_id}}\",\n  \"training_program_id\": \"{{program_id}}\",\n  \"training_program_day_id\": \"{{day_id}}\",\n  \"date\": \"{{today}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"player_id\": 3,\n    \"date\": \"2026-12-21\",\n    \"program_name\": \"Postman strength\",\n    \"day_name\": \"Day A — Push\",\n    \"coach_note\": null,\n    \"exercises\": [\n      {\n        \"id\": 1,\n        \"exercise\": {\n          \"id\": 1,\n          \"name\": \"Bench press\",\n          \"primary_muscle\": \"chest\",\n          \"equipment\": \"barbell\"\n        },\n        \"sort_order\": 1,\n        \"sets\": 4,\n        \"reps\": \"8-12\",\n        \"rest_seconds\": 90,\n        \"notes\": null\n      }\n    ],\n    \"sets\": []\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('session_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record set",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workout-sessions/{{session_id}}/performances",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workout-sessions",
+                "{{session_id}}",
+                "performances"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. 201 when the set is new, 200 when that set number already existed (it is updated). actual_weight 0 for body-weight exercises, rpe optional 1–10.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"training_day_exercise_id\": \"{{day_exercise_id}}\",\n  \"set_number\": 1,\n  \"actual_reps\": 10,\n  \"actual_weight\": 60,\n  \"rpe\": 7.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"training_day_exercise_id\": 1,\n    \"set_number\": 1,\n    \"actual_reps\": 10,\n    \"actual_weight\": 60,\n    \"rpe\": 7.5\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('performance_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update the same set",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workout-sessions/{{session_id}}/performances",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workout-sessions",
+                "{{session_id}}",
+                "performances"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"training_day_exercise_id\": \"{{day_exercise_id}}\",\n  \"set_number\": 1,\n  \"actual_reps\": 8,\n  \"actual_weight\": 62.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record second set",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workout-sessions/{{session_id}}/performances",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workout-sessions",
+                "{{session_id}}",
+                "performances"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"training_day_exercise_id\": \"{{day_exercise_id}}\",\n  \"set_number\": 2,\n  \"actual_reps\": 6,\n  \"actual_weight\": 70,\n  \"rpe\": 9\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Coach note",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workout-sessions/{{session_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workout-sessions",
+                "{{session_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"coach_note\": \"Great form\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get session",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workout-sessions/{{session_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workout-sessions",
+                "{{session_id}}"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"player_id\": 3,\n    \"date\": \"2026-12-21\",\n    \"program_name\": \"Postman strength\",\n    \"day_name\": \"Day A — Push\",\n    \"coach_note\": \"Great form\",\n    \"exercises\": [\n      {\n        \"id\": 1,\n        \"exercise\": {\n          \"id\": 1,\n          \"name\": \"Bench press\",\n          \"primary_muscle\": \"chest\",\n          \"equipment\": \"barbell\"\n        },\n        \"sort_order\": 1,\n        \"sets\": 4,\n        \"reps\": \"8-12\",\n        \"rest_seconds\": 90,\n        \"notes\": null\n      }\n    ],\n    \"sets\": [\n      {\n        \"id\": 1,\n        \"training_day_exercise_id\": 1,\n        \"set_number\": 1,\n        \"actual_reps\": 10,\n        \"actual_weight\": 60,\n        \"rpe\": 7.5\n      }\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Player sessions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/workout-sessions?page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "workout-sessions"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 1,\n      \"date\": \"2026-12-21\",\n      \"program_name\": \"Postman strength\",\n      \"day_name\": \"Day A — Push\",\n      \"sets_count\": 2\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 1,\n    \"last_page\": 1\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Exercise progress",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/exercises/{{exercise_id}}/progress?from=&to=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "exercises",
+                "{{exercise_id}}",
+                "progress"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. best = heaviest set (more reps wins a tie); points = one per day, oldest first."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"best\": {\n      \"actual_weight\": 70,\n      \"actual_reps\": 6,\n      \"date\": \"2026-12-21\"\n    },\n    \"points\": [\n      {\n        \"date\": \"2026-12-21\",\n        \"max_weight\": 70,\n        \"total_reps\": 14,\n        \"avg_rpe\": 9\n      }\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete set",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/performances/{{performance_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "performances",
+                "{{performance_id}}"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "99 - Error scenarios",
       "description": "Requests that must fail, to check the unified error body { message, code, errors }.",
       "item": [
@@ -3902,6 +5659,92 @@
                   "pm.test('Status is 409', () => pm.response.to.have.status(409));",
                   "const res = pm.response.json();",
                   "pm.test('code = already_checked_in', () => pm.expect(res.code).to.eql('already_checked_in'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "422 - measurement without values",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/measurements",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "measurements"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"2026-12-01\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = validation_failed', () => pm.expect(res.code).to.eql('validation_failed'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "422 - set for an exercise outside the session",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workout-sessions/{{session_id}}/performances",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workout-sessions",
+                "{{session_id}}",
+                "performances"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"training_day_exercise_id\": 999999,\n  \"set_number\": 1,\n  \"actual_reps\": 5,\n  \"actual_weight\": 20\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = validation_failed', () => pm.expect(res.code).to.eql('validation_failed'));",
                   "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
                 ]
               }

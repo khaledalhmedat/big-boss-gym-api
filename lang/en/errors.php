@@ -22,6 +22,8 @@ return [
     'activation_code_expired' => 'The activation code has expired. Ask the gym for a new one.',
     'activation_locked' => 'Too many wrong codes. Activation is locked for 15 minutes.',
     'activation_not_allowed' => 'This account is already activated or disabled, so it cannot get an activation code.',
+    'day_not_in_program' => 'This day does not belong to the program.',
+    'exercise_not_in_session' => 'This exercise is not part of the session.',
     'already_pending_request' => 'You already have a pending request of this type.',
     'conflict' => 'This action is not allowed in the current state.',
 

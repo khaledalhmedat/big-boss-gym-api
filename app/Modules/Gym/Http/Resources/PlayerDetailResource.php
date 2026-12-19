@@ -15,6 +15,9 @@ class PlayerDetailResource extends PlayerResource
             'attendance' => $this->attendances_count,
             'appointments' => $this->appointments_count,
             'tasks' => $this->tasks_count,
+            'measurements' => $this->measurements_count,
+            'photos' => $this->photos_count,
+            'workout_sessions' => $this->workout_sessions_count,
         ];
 
         // Payments are money: admins only.

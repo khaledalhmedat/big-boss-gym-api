@@ -38,6 +38,7 @@ class PlayerService
         'subscription.renewed' => 'refresh',
         'subscription.status_changed' => 'card',
         'payment.recorded' => 'cash',
+        'training.assigned' => 'dumbbell',
     ];
 
     public function __construct(

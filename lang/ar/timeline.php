@@ -15,4 +15,5 @@ return [
     'subscription.renewed' => 'جدّد الاشتراك',
     'subscription.status_changed' => 'تغيّرت حالة الاشتراك',
     'payment.recorded' => 'سُجّلت دفعة',
+    'training.assigned' => 'أُسند له برنامج تدريبي',
 ];

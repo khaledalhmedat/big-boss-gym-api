@@ -345,7 +345,10 @@ class SubscriptionTest extends TestCase
             ->assertJsonPath('data.0.subscription', ['status' => 'active', 'end_date' => '2027-03-20']);
 
         $this->actingWithToken($this->admin)->getJson(self::API."/players/{$this->player->id}")
-            ->assertJsonPath('data.counts', ['subscriptions' => 1, 'attendance' => 0, 'appointments' => 0, 'tasks' => 0, 'payments' => 1]);
+            ->assertJsonPath('data.counts', [
+                'subscriptions' => 1, 'attendance' => 0, 'appointments' => 0, 'tasks' => 0,
+                'measurements' => 0, 'photos' => 0, 'workout_sessions' => 0, 'payments' => 1,
+            ]);
 
         // Coaches do not get the payments count.
         $this->actingWithToken($this->coach)->getJson(self::API."/players/{$this->player->id}")

@@ -15,4 +15,5 @@ return [
     'subscription.renewed' => 'Renewed the subscription',
     'subscription.status_changed' => 'Subscription status changed',
     'payment.recorded' => 'Payment recorded',
+    'training.assigned' => 'Training program assigned',
 ];

@@ -83,4 +83,29 @@ class Member extends Model
     {
         return $this->hasMany(Task::class);
     }
+
+    public function measurements(): HasMany
+    {
+        return $this->hasMany(Measurement::class);
+    }
+
+    public function latestMeasurement(): HasOne
+    {
+        return $this->hasOne(Measurement::class)->ofMany(['date' => 'max', 'id' => 'max']);
+    }
+
+    public function photos(): HasMany
+    {
+        return $this->hasMany(ProgressPhoto::class);
+    }
+
+    public function trainingAssignments(): HasMany
+    {
+        return $this->hasMany(MemberTrainingProgram::class);
+    }
+
+    public function workoutSessions(): HasMany
+    {
+        return $this->hasMany(WorkoutSession::class);
+    }
 }

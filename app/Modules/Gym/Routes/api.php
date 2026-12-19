@@ -3,10 +3,15 @@
 use App\Modules\Gym\Http\Controllers\AppointmentController;
 use App\Modules\Gym\Http\Controllers\AttendanceController;
 use App\Modules\Gym\Http\Controllers\CoachController;
+use App\Modules\Gym\Http\Controllers\ExerciseController;
 use App\Modules\Gym\Http\Controllers\PlanController;
 use App\Modules\Gym\Http\Controllers\PlayerController;
+use App\Modules\Gym\Http\Controllers\ProgressController;
 use App\Modules\Gym\Http\Controllers\SubscriptionController;
 use App\Modules\Gym\Http\Controllers\TaskController;
+use App\Modules\Gym\Http\Controllers\TrainingAssignmentController;
+use App\Modules\Gym\Http\Controllers\TrainingProgramController;
+use App\Modules\Gym\Http\Controllers\WorkoutController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -53,6 +58,22 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         // F05, F06
         Route::get('{player}/attendance', [AttendanceController::class, 'forPlayer'])->name('players.attendance');
         Route::get('{player}/appointments', [AppointmentController::class, 'forPlayer'])->name('players.appointments');
+
+        // F07 — measurements and photos
+        Route::get('{player}/measurements', [ProgressController::class, 'measurements'])->name('players.measurements');
+        Route::post('{player}/measurements', [ProgressController::class, 'storeMeasurement'])->name('players.measurements.store');
+        Route::get('{player}/photos', [ProgressController::class, 'photos'])->name('players.photos');
+        Route::post('{player}/photos', [ProgressController::class, 'storePhoto'])->name('players.photos.store');
+
+        // F08 — assigned training programs
+        Route::get('{player}/training-programs', [TrainingAssignmentController::class, 'forPlayer'])->name('players.training-programs');
+        Route::post('{player}/training-programs', [TrainingAssignmentController::class, 'store'])->name('players.training-programs.store');
+
+        // F09 — workouts and progress per exercise
+        Route::get('{player}/workout-sessions', [WorkoutController::class, 'forPlayer'])->name('players.workout-sessions');
+        Route::get('{player}/exercises/{exercise}/progress', [WorkoutController::class, 'progress'])
+            ->whereNumber('exercise')
+            ->name('players.exercise-progress');
     });
 
     // F04 — a player may read their own subscription status
@@ -102,5 +123,52 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::post('tasks', [TaskController::class, 'store'])->name('tasks.store');
         Route::put('tasks/{task}', [TaskController::class, 'update'])->whereNumber('task')->name('tasks.update');
         Route::patch('tasks/{task}/status', [TaskController::class, 'updateStatus'])->whereNumber('task')->name('tasks.status');
+    });
+
+    Route::middleware('role:admin,coach')->group(function () {
+        // F07
+        Route::get('measurements', [ProgressController::class, 'latest'])->name('measurements.latest');
+        Route::delete('photos/{photo}', [ProgressController::class, 'destroyPhoto'])->whereNumber('photo')->name('photos.destroy');
+
+        // F08 — exercise library
+        Route::get('exercises', [ExerciseController::class, 'index'])->name('exercises.index');
+        Route::post('exercises', [ExerciseController::class, 'store'])->name('exercises.store');
+        Route::put('exercises/{exercise}', [ExerciseController::class, 'update'])->whereNumber('exercise')->name('exercises.update');
+        Route::patch('exercises/{exercise}/active', [ExerciseController::class, 'setActive'])->whereNumber('exercise')->name('exercises.active');
+
+        // F08 — programs, days, exercises of a day
+        Route::prefix('training-programs')->whereNumber('program')->group(function () {
+            Route::get('/', [TrainingProgramController::class, 'index'])->name('training-programs.index');
+            Route::post('/', [TrainingProgramController::class, 'store'])->name('training-programs.store');
+            Route::get('{program}', [TrainingProgramController::class, 'show'])->name('training-programs.show');
+            Route::put('{program}', [TrainingProgramController::class, 'update'])->name('training-programs.update');
+            Route::patch('{program}/active', [TrainingProgramController::class, 'setActive'])->name('training-programs.active');
+            Route::post('{program}/days', [TrainingProgramController::class, 'storeDay'])->name('training-programs.days.store');
+        });
+        Route::prefix('training-days/{day}')->whereNumber('day')->group(function () {
+            Route::put('/', [TrainingProgramController::class, 'updateDay'])->name('training-days.update');
+            Route::delete('/', [TrainingProgramController::class, 'destroyDay'])->name('training-days.destroy');
+            Route::post('move', [TrainingProgramController::class, 'moveDay'])->name('training-days.move');
+            Route::post('exercises', [TrainingProgramController::class, 'storeDayExercise'])->name('training-days.exercises.store');
+        });
+        Route::prefix('training-day-exercises/{item}')->whereNumber('item')->group(function () {
+            Route::patch('/', [TrainingProgramController::class, 'updateDayExercise'])->name('training-day-exercises.update');
+            Route::delete('/', [TrainingProgramController::class, 'destroyDayExercise'])->name('training-day-exercises.destroy');
+            Route::post('move', [TrainingProgramController::class, 'moveDayExercise'])->name('training-day-exercises.move');
+        });
+        Route::patch('member-training-programs/{assignment}', [TrainingAssignmentController::class, 'update'])
+            ->whereNumber('assignment')
+            ->name('member-training-programs.update');
+
+        // F09 — workout sessions
+        Route::post('workout-sessions', [WorkoutController::class, 'store'])->name('workout-sessions.store');
+        Route::prefix('workout-sessions/{session}')->whereNumber('session')->group(function () {
+            Route::get('/', [WorkoutController::class, 'show'])->name('workout-sessions.show');
+            Route::patch('/', [WorkoutController::class, 'update'])->name('workout-sessions.update');
+            Route::put('performances', [WorkoutController::class, 'savePerformance'])->name('workout-sessions.performances');
+        });
+        Route::delete('performances/{performance}', [WorkoutController::class, 'destroyPerformance'])
+            ->whereNumber('performance')
+            ->name('performances.destroy');
     });
 });

@@ -15,7 +15,7 @@ info:
     - Money-moving endpoints require an `Idempotency-Key` header (replayed responses carry `Idempotent-Replayed: true`).
     - Auth endpoints are rate limited per IP; exceeding it → 429 `too_many_requests` with `Retry-After`.
 
-    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**, **F04 — subscriptions & payments**, **F05 — attendance**, **F06 — appointments**, **F18 — tasks**.
+    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**, **F04 — subscriptions & payments**, **F05 — attendance**, **F06 — appointments**, **F18 — tasks**, **F07 — measurements & photos**, **F08 — exercises & programs**, **F09 — workouts**.
     Follows the backend spec **v2**.
 servers:
   - url: /api/v1
@@ -29,6 +29,9 @@ tags:
   - name: F05 Attendance
   - name: F06 Appointments
   - name: F18 Tasks
+  - name: F07 Progress
+  - name: F08 Training
+  - name: F09 Workouts
 
 paths:
   /auth/login:
@@ -1048,6 +1051,683 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /measurements:
+    get:
+      tags: [F07 Progress]
+      summary: The latest measurement of each player that has one (admin, coach)
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: Player name or phone }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated; each item is a measurement plus player { id, name }
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: array
+                    items:
+                      allOf:
+                        - $ref: '#/components/schemas/Measurement'
+                        - type: object
+                          properties: { player: { type: object, properties: { id: { type: integer }, name: { type: string } } } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /players/{id}/measurements:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F07 Progress]
+      summary: A player's measurements, newest first, plus latest_delta (admin, coach). Not paginated.
+      responses:
+        '200':
+          description: All measurements
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Measurement' } }
+                  latest_delta: { $ref: '#/components/schemas/LatestDelta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [F07 Progress]
+      summary: Record a measurement (admin, coach). Numbers like 82.5; at least one value.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date]
+              properties:
+                date: { type: string, format: date }
+                weight: { type: number, example: 82.5, description: kg }
+                height: { type: number, description: cm }
+                body_fat: { type: number, maximum: 100, description: "%" }
+                waist: { type: number }
+                chest: { type: number }
+                arm: { type: number }
+                thigh: { type: number }
+                notes: { type: string, nullable: true }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Measurement' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /players/{id}/photos:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F07 Progress]
+      summary: A player's progress photos, newest first (admin, coach). Not paginated.
+      responses:
+        '200':
+          description: List (not paginated)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Photo' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [F07 Progress]
+      summary: Upload a photo (admin, coach). multipart/form-data, jpg/png/webp up to 5 MB.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image, date, type]
+              properties:
+                image: { type: string, format: binary }
+                date: { type: string, format: date }
+                type: { type: string, enum: [before, progress, after] }
+                note: { type: string, nullable: true }
+      responses:
+        '201':
+          description: Uploaded
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Photo' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /photos/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    delete:
+      tags: [F07 Progress]
+      summary: Delete a photo and its files (admin, coach)
+      responses:
+        '204': { description: Done }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /exercises:
+    get:
+      tags: [F08 Training]
+      summary: The exercise library (admin, coach)
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: muscle, in: query, schema: { type: string }, description: Primary or secondary muscle }
+        - { name: equipment, in: query, schema: { type: string } }
+        - { name: type, in: query, schema: { type: string } }
+        - { name: active, in: query, schema: { type: boolean } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Exercise' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [F08 Training]
+      summary: Add an exercise (admin, coach)
+      requestBody: { $ref: '#/components/requestBodies/SaveExercise' }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Exercise' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /exercises/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [F08 Training]
+      summary: Replace an exercise (admin, coach). Optional fields left out become empty.
+      requestBody: { $ref: '#/components/requestBodies/SaveExercise' }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Exercise' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /exercises/{id}/active:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [F08 Training]
+      summary: Activate / deactivate (admin, coach). Inactive exercises cannot be added to days.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [active]
+              properties:
+                active: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Exercise' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /training-programs:
+    get:
+      tags: [F08 Training]
+      summary: Programs (admin, coach)
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: active, in: query, schema: { type: boolean } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Program' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [F08 Training]
+      summary: Create a program (admin, coach)
+      requestBody: { $ref: '#/components/requestBodies/SaveProgram' }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Program' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /training-programs/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F08 Training]
+      summary: A program with days[] and each day's exercises (admin, coach)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ProgramWithDays' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [F08 Training]
+      summary: Replace a program (admin, coach)
+      requestBody: { $ref: '#/components/requestBodies/SaveProgram' }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Program' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /training-programs/{id}/active:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [F08 Training]
+      summary: Activate / deactivate (admin, coach). Inactive programs cannot be assigned.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [active]
+              properties:
+                active: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Program' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /training-programs/{id}/days:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F08 Training]
+      summary: Add a day at the end (admin, coach)
+      requestBody: { $ref: '#/components/requestBodies/SaveDay' }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Day' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /training-days/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [F08 Training]
+      summary: Rename a day (admin, coach)
+      requestBody: { $ref: '#/components/requestBodies/SaveDay' }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Day' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      tags: [F08 Training]
+      summary: Delete a day and its exercises (admin, coach)
+      responses:
+        '204': { description: Done }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /training-days/{id}/move:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F08 Training]
+      summary: Move a day up or down (admin, coach). Returns the program's days in the new order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [direction]
+              properties:
+                direction: { type: string, enum: [up, down] }
+      responses:
+        '200':
+          description: The program's days
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Day' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /training-days/{id}/exercises:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F08 Training]
+      summary: Add an exercise to a day, at the end (admin, coach)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [exercise_id, sets, reps]
+              properties:
+                exercise_id: { type: integer, description: An active exercise }
+                sets: { type: integer, minimum: 1 }
+                reps: { type: string, example: '8-12' }
+                rest_seconds: { type: integer, nullable: true }
+                notes: { type: string, nullable: true }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/DayExercise' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /training-day-exercises/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [F08 Training]
+      summary: Change sets / reps / rest / notes (admin, coach)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sets: { type: integer }
+                reps: { type: string }
+                rest_seconds: { type: integer, nullable: true }
+                notes: { type: string, nullable: true }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/DayExercise' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      tags: [F08 Training]
+      summary: Remove an exercise from its day (admin, coach)
+      responses:
+        '204': { description: Done }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /training-day-exercises/{id}/move:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F08 Training]
+      summary: Move up or down (admin, coach). Returns the day's exercises in the new order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [direction]
+              properties:
+                direction: { type: string, enum: [up, down] }
+      responses:
+        '200':
+          description: The day's exercises
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/DayExercise' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /players/{id}/training-programs:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F08 Training]
+      summary: The player's current program and history (admin, coach)
+      responses:
+        '200':
+          description: current is null when nothing is active
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      current: { allOf: [{ $ref: '#/components/schemas/TrainingAssignment' }], nullable: true }
+                      history: { type: array, items: { $ref: '#/components/schemas/TrainingAssignment' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [F08 Training]
+      summary: Assign a program (admin, coach). Closes the previous one; the player gets a training_assigned notification (F12).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [training_program_id, start_date]
+              properties:
+                training_program_id: { type: integer, description: An active program }
+                start_date: { type: string, format: date }
+                end_date: { type: string, format: date, nullable: true }
+                request_id: { type: integer, nullable: true, description: The program request this answers (F11) }
+      responses:
+        '201':
+          description: Assigned
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/TrainingAssignment' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /member-training-programs/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [F08 Training]
+      summary: Change end_date and/or active (admin, coach). Activating closes the other active one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                end_date: { type: string, format: date, nullable: true }
+                active: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/TrainingAssignment' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /workout-sessions:
+    post:
+      tags: [F09 Workouts]
+      summary: Start a session for one day of a program (admin, coach). sets[] starts empty.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [player_id, training_program_id, training_program_day_id, date]
+              properties:
+                player_id: { type: integer }
+                training_program_id: { type: integer }
+                training_program_day_id: { type: integer, description: A day of that program }
+                date: { type: string, format: date }
+      responses:
+        '201':
+          description: Started
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Session' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /workout-sessions/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F09 Workouts]
+      summary: A session with its sets and coach_note (admin, coach)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Session' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [F09 Workouts]
+      summary: Set the coach's note (admin, coach)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [coach_note]
+              properties:
+                coach_note: { type: string, nullable: true }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Session' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /workout-sessions/{id}/performances:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [F09 Workouts]
+      summary: Record a set (admin, coach). 201 when new, 200 when the same set number was updated.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [training_day_exercise_id, set_number, actual_reps, actual_weight]
+              properties:
+                training_day_exercise_id: { type: integer, description: 'One of the session exercises[].id' }
+                set_number: { type: integer, minimum: 1 }
+                actual_reps: { type: integer, minimum: 1 }
+                actual_weight: { type: number, minimum: 0, description: 0 for body-weight exercises }
+                rpe: { type: number, minimum: 1, maximum: 10, nullable: true }
+      responses:
+        '200':
+          description: Updated (201 when created)
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Performance' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /performances/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    delete:
+      tags: [F09 Workouts]
+      summary: Delete a recorded set (admin, coach)
+      responses:
+        '204': { description: Done }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /players/{id}/workout-sessions:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F09 Workouts]
+      summary: A player's sessions, newest first (admin, coach)
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/SessionSummary' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /players/{id}/exercises/{exercise_id}/progress:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+      - { name: exercise_id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F09 Workouts]
+      summary: Best set and one point per day for an exercise (admin, coach)
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: best is the heaviest set (more reps wins a tie); points oldest → newest
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      best:
+                        type: object
+                        nullable: true
+                        properties: { actual_weight: { type: number }, actual_reps: { type: integer }, date: { type: string, format: date } }
+                      points:
+                        type: array
+                        items:
+                          type: object
+                          properties: { date: { type: string, format: date }, max_weight: { type: number }, total_reps: { type: integer }, avg_rpe: { type: number, nullable: true } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
 components:
   securitySchemes:
     bearer:
@@ -1128,6 +1808,9 @@ components:
                 attendance: { type: integer }
                 appointments: { type: integer }
                 tasks: { type: integer }
+                measurements: { type: integer }
+                photos: { type: integer }
+                workout_sessions: { type: integer }
                 payments: { type: integer }
 
     TimelineEntry:
@@ -1135,8 +1818,8 @@ components:
       properties:
         type:
           type: string
-          enum: [player.created, player.updated, player.coach_changed, player.frozen, player.unfrozen, activation_code.issued, activation_code.revoked, account.activated, account.phone_changed, subscription.created, subscription.renewed, subscription.status_changed, payment.recorded]
-        icon: { type: string, enum: [user_plus, edit, swap, pause, play, key, key_off, check, phone, card, refresh, cash, info] }
+          enum: [player.created, player.updated, player.coach_changed, player.frozen, player.unfrozen, activation_code.issued, activation_code.revoked, account.activated, account.phone_changed, subscription.created, subscription.renewed, subscription.status_changed, payment.recorded, training.assigned]
+        icon: { type: string, enum: [user_plus, edit, swap, pause, play, key, key_off, check, phone, card, refresh, cash, dumbbell, info] }
         text: { type: string, description: Ready to display, in the Accept-Language language }
         at: { type: string, format: date-time }
 
@@ -1214,6 +1897,142 @@ components:
         priority: { type: string, enum: [low, medium, high] }
         status: { type: string, enum: [new, in_progress, done] }
         player: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string } } }
+
+    Measurement:
+      type: object
+      description: Values are JSON numbers (82.5), null when not measured.
+      properties:
+        id: { type: integer }
+        player_id: { type: integer }
+        date: { type: string, format: date }
+        weight: { type: number, nullable: true }
+        height: { type: number, nullable: true }
+        body_fat: { type: number, nullable: true }
+        waist: { type: number, nullable: true }
+        chest: { type: number, nullable: true }
+        arm: { type: number, nullable: true }
+        thigh: { type: number, nullable: true }
+        notes: { type: string, nullable: true }
+
+    LatestDelta:
+      type: object
+      nullable: true
+      description: Latest minus previous per field; a field is null when either lacks it; the whole object is null with fewer than two measurements.
+      properties:
+        weight: { type: number, nullable: true, example: -1.5 }
+        height: { type: number, nullable: true }
+        body_fat: { type: number, nullable: true }
+        waist: { type: number, nullable: true }
+        chest: { type: number, nullable: true }
+        arm: { type: number, nullable: true }
+        thigh: { type: number, nullable: true }
+
+    Photo:
+      type: object
+      properties:
+        id: { type: integer }
+        date: { type: string, format: date }
+        type: { type: string, enum: [before, progress, after] }
+        note: { type: string, nullable: true }
+        url: { type: string }
+        thumb_url: { type: string, description: 400px thumbnail, or the full image when the server cannot make one }
+
+    Exercise:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        primary_muscle: { type: string }
+        secondary_muscles: { type: array, items: { type: string } }
+        type: { type: string, nullable: true }
+        equipment: { type: string, nullable: true }
+        instructions: { type: string, nullable: true }
+        notes: { type: string, nullable: true }
+        active: { type: boolean }
+
+    Program:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        goal: { type: string, nullable: true }
+        level: { type: string, enum: [beginner, intermediate, advanced] }
+        weeks: { type: integer, nullable: true }
+        active: { type: boolean }
+        days_count: { type: integer }
+
+    ProgramWithDays:
+      allOf:
+        - $ref: '#/components/schemas/Program'
+        - type: object
+          properties:
+            days: { type: array, items: { $ref: '#/components/schemas/Day' } }
+
+    Day:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        sort_order: { type: integer }
+        notes: { type: string, nullable: true }
+        exercises: { type: array, items: { $ref: '#/components/schemas/DayExercise' } }
+
+    DayExercise:
+      type: object
+      properties:
+        id: { type: integer }
+        exercise:
+          type: object
+          properties: { id: { type: integer }, name: { type: string }, primary_muscle: { type: string }, equipment: { type: string, nullable: true } }
+        sort_order: { type: integer }
+        sets: { type: integer }
+        reps: { type: string, example: '8-12' }
+        rest_seconds: { type: integer, nullable: true }
+        notes: { type: string, nullable: true }
+
+    TrainingAssignment:
+      type: object
+      properties:
+        id: { type: integer, description: Assignment id }
+        program:
+          type: object
+          properties: { id: { type: integer }, name: { type: string }, description: { type: string, nullable: true }, goal: { type: string, nullable: true }, level: { type: string }, weeks: { type: integer, nullable: true } }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date, nullable: true }
+        active: { type: boolean }
+        request_id: { type: integer, nullable: true }
+
+    Session:
+      type: object
+      properties:
+        id: { type: integer }
+        player_id: { type: integer }
+        date: { type: string, format: date }
+        program_name: { type: string }
+        day_name: { type: string }
+        coach_note: { type: string, nullable: true }
+        exercises: { type: array, description: Copy of the day's exercises when the session started, items: { $ref: '#/components/schemas/DayExercise' } }
+        sets: { type: array, items: { $ref: '#/components/schemas/Performance' } }
+
+    SessionSummary:
+      type: object
+      properties:
+        id: { type: integer }
+        date: { type: string, format: date }
+        program_name: { type: string }
+        day_name: { type: string }
+        sets_count: { type: integer }
+
+    Performance:
+      type: object
+      properties:
+        id: { type: integer }
+        training_day_exercise_id: { type: integer }
+        set_number: { type: integer }
+        actual_reps: { type: integer }
+        actual_weight: { type: number }
+        rpe: { type: number, nullable: true }
 
     ActivationCode:
       type: object
@@ -1339,6 +2158,47 @@ components:
               due_date: { type: string, format: date, nullable: true }
               priority: { type: string, enum: [low, medium, high], default: medium }
               player_id: { type: integer, nullable: true }
+
+    SaveExercise:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, primary_muscle]
+            properties:
+              name: { type: string }
+              primary_muscle: { type: string, example: chest, description: Fixed English key, translated by the app }
+              secondary_muscles: { type: array, items: { type: string }, example: [triceps, shoulders] }
+              type: { type: string, nullable: true, example: strength }
+              equipment: { type: string, nullable: true, example: barbell }
+              instructions: { type: string, nullable: true }
+              notes: { type: string, nullable: true }
+
+    SaveProgram:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name, level]
+            properties:
+              name: { type: string }
+              description: { type: string, nullable: true }
+              goal: { type: string, nullable: true }
+              level: { type: string, enum: [beginner, intermediate, advanced] }
+              weeks: { type: integer, nullable: true }
+
+    SaveDay:
+      required: true
+      content:
+        application/json:
+          schema:
+            type: object
+            required: [name]
+            properties:
+              name: { type: string }
+              notes: { type: string, nullable: true }
 
   responses:
     Player:

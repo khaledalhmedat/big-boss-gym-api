@@ -8,17 +8,27 @@ use App\Modules\Gym\Enums\SubscriptionStatus;
 use App\Modules\Gym\Enums\TaskStatus;
 use App\Modules\Gym\Models\Appointment;
 use App\Modules\Gym\Models\Attendance;
+use App\Modules\Gym\Models\Exercise;
+use App\Modules\Gym\Models\Measurement;
 use App\Modules\Gym\Models\Member;
+use App\Modules\Gym\Models\MemberTrainingProgram;
 use App\Modules\Gym\Models\Payment;
+use App\Modules\Gym\Models\Performance;
 use App\Modules\Gym\Models\Plan;
 use App\Modules\Gym\Models\Subscription;
 use App\Modules\Gym\Models\Task;
+use App\Modules\Gym\Models\TrainingDay;
+use App\Modules\Gym\Models\TrainingDayExercise;
+use App\Modules\Gym\Models\TrainingProgram;
+use App\Modules\Gym\Services\WorkoutService;
 use App\Support\Time\GymClock;
+use Carbon\CarbonImmutable;
 use Illuminate\Database\Seeder;
 
 /**
- * Demo data for F04–F06 and F18: plans, players with an active, an unpaid and an
- * expired subscription, today's attendance, an appointment and a task.
+ * Demo data for F04–F09 and F18: plans, players with an active, an unpaid and an
+ * expired subscription, today's attendance, an appointment, a task, measurements,
+ * an exercise library, a program assigned to the demo player and one workout.
  * Runs after DemoUsersSeeder. Safe to run twice.
  */
 class GymDemoSeeder extends Seeder
@@ -97,6 +107,59 @@ class GymDemoSeeder extends Seeder
                 ['assignee_id' => $coach->id, 'member_id' => $unpaid?->id, 'priority' => 'high', 'status' => TaskStatus::New,
                     'due_date' => $today->addDay()->toDateString(), 'created_by' => $admin?->id],
             );
+        }
+
+        $this->training($active, $coach, $admin, $today);
+    }
+
+    private function training(?Member $player, ?User $coach, ?User $admin, CarbonImmutable $today): void
+    {
+        if ($player === null || TrainingProgram::query()->exists()) {
+            return;
+        }
+
+        $exercises = collect([
+            ['name' => 'Bench press', 'primary_muscle' => 'chest', 'secondary_muscles' => ['triceps', 'shoulders'], 'type' => 'strength', 'equipment' => 'barbell'],
+            ['name' => 'Squat', 'primary_muscle' => 'legs', 'secondary_muscles' => ['glutes'], 'type' => 'strength', 'equipment' => 'barbell'],
+            ['name' => 'Deadlift', 'primary_muscle' => 'back', 'secondary_muscles' => ['legs'], 'type' => 'strength', 'equipment' => 'barbell'],
+            ['name' => 'Pull-up', 'primary_muscle' => 'back', 'secondary_muscles' => ['biceps'], 'type' => 'strength', 'equipment' => 'bodyweight'],
+            ['name' => 'Shoulder press', 'primary_muscle' => 'shoulders', 'secondary_muscles' => ['triceps'], 'type' => 'strength', 'equipment' => 'dumbbell'],
+        ])->mapWithKeys(fn ($e) => [$e['name'] => Exercise::query()->create($e)]);
+
+        $program = TrainingProgram::query()->create([
+            'name' => 'Beginner strength', 'description' => 'Two full-body days a week', 'goal' => 'strength', 'level' => 'beginner', 'weeks' => 8,
+        ]);
+
+        $days = ['Day A' => ['Bench press', 'Squat', 'Pull-up'], 'Day B' => ['Deadlift', 'Shoulder press']];
+        $firstDay = null;
+
+        foreach (array_keys($days) as $i => $dayName) {
+            $day = TrainingDay::query()->create(['training_program_id' => $program->id, 'name' => $dayName, 'sort_order' => $i + 1]);
+            $firstDay ??= $day;
+
+            foreach ($days[$dayName] as $j => $exerciseName) {
+                TrainingDayExercise::query()->create([
+                    'training_program_day_id' => $day->id, 'exercise_id' => $exercises[$exerciseName]->id,
+                    'sort_order' => $j + 1, 'sets' => 3, 'reps' => '8-12', 'rest_seconds' => 90,
+                ]);
+            }
+        }
+
+        MemberTrainingProgram::query()->create([
+            'member_id' => $player->id, 'training_program_id' => $program->id,
+            'start_date' => $today->subWeeks(2)->toDateString(), 'active' => true, 'assigned_by' => $coach?->id,
+        ]);
+
+        Measurement::query()->create(['member_id' => $player->id, 'date' => $today->subMonth()->toDateString(), 'weight' => 84, 'body_fat' => 20, 'waist' => 92]);
+        Measurement::query()->create(['member_id' => $player->id, 'date' => $today->toDateString(), 'weight' => 82.5, 'body_fat' => 18.7, 'waist' => 90]);
+
+        $session = app(WorkoutService::class)->start($player, $program->id, $firstDay->id, $today->subDay()->toDateString());
+        $bench = collect($session->exercises)->first();
+        foreach ([[10, 60, 7], [8, 65, 8], [6, 70, 9]] as $n => [$reps, $weight, $rpe]) {
+            Performance::query()->create([
+                'workout_session_id' => $session->id, 'training_day_exercise_id' => $bench['id'], 'exercise_id' => $bench['exercise']['id'],
+                'set_number' => $n + 1, 'actual_reps' => $reps, 'actual_weight' => $weight, 'rpe' => $rpe,
+            ]);
         }
     }
 }
