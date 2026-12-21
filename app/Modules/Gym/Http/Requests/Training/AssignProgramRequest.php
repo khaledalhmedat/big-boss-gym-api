@@ -5,7 +5,7 @@ namespace App\Modules\Gym\Http\Requests\Training;
 use App\Support\Http\Requests\ApiFormRequest;
 use Illuminate\Validation\Rule;
 
-/** POST /players/{id}/training-programs. Inactive programs cannot be assigned. request_id is checked against program requests once F11 exists. */
+/** POST /players/{id}/training-programs. Inactive programs cannot be assigned. request_id must be this player's pending training request. */
 class AssignProgramRequest extends ApiFormRequest
 {
     public function rules(): array

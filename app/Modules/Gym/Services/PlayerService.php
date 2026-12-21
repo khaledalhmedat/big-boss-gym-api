@@ -39,6 +39,9 @@ class PlayerService
         'subscription.status_changed' => 'card',
         'payment.recorded' => 'cash',
         'training.assigned' => 'dumbbell',
+        'nutrition.assigned' => 'food',
+        'program_request.created' => 'request',
+        'program_request.rejected' => 'close',
     ];
 
     public function __construct(

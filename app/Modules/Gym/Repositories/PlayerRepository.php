@@ -39,6 +39,12 @@ class PlayerRepository
         return $this->players()->findOrFail($id);
     }
 
+    /** The member row of a player's login account (null if there is none). */
+    public function findByUser(User $user): ?Member
+    {
+        return Member::query()->where('user_id', $user->id)->first();
+    }
+
     /** For GET /players/{id}: one number per tab of the player screen. */
     public function findWithCountsOrFail(int $id): Member
     {

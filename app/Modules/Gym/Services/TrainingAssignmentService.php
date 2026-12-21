@@ -2,6 +2,7 @@
 
 namespace App\Modules\Gym\Services;
 
+use App\Modules\Gym\Enums\ProgramRequestType;
 use App\Modules\Gym\Events\TrainingProgramAssigned;
 use App\Modules\Gym\Models\Member;
 use App\Modules\Gym\Models\MemberTrainingProgram;
@@ -18,6 +19,7 @@ class TrainingAssignmentService
     public function __construct(
         private readonly TrainingAssignmentRepository $assignments,
         private readonly AuditLogger $audit,
+        private readonly ProgramRequestService $programRequests,
     ) {}
 
     /** @return array{current: ?MemberTrainingProgram, history: list<MemberTrainingProgram>} */
@@ -35,6 +37,11 @@ class TrainingAssignmentService
     public function assign(Member $player, array $data): MemberTrainingProgram
     {
         return DB::transaction(function () use ($player, $data) {
+            // With request_id, the player's pending training request becomes fulfilled (F11).
+            if (isset($data['request_id'])) {
+                $this->programRequests->fulfill((int) $data['request_id'], $player, ProgramRequestType::Training);
+            }
+
             $this->assignments->closeActive($player->id, $data['start_date']);
 
             $assignment = $this->assignments->create([

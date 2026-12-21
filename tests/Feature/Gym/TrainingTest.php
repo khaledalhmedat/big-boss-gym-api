@@ -6,6 +6,7 @@ use App\Modules\Core\Models\User;
 use App\Modules\Gym\Events\TrainingProgramAssigned;
 use App\Modules\Gym\Models\Exercise;
 use App\Modules\Gym\Models\Member;
+use App\Modules\Gym\Models\ProgramRequest;
 use App\Modules\Gym\Models\TrainingDay;
 use App\Modules\Gym\Models\TrainingProgram;
 use Illuminate\Foundation\Testing\RefreshDatabase;
@@ -182,9 +183,17 @@ class TrainingTest extends TestCase
             ->assertJsonPath('data.active', true)
             ->json('data.id');
 
+        $request = ProgramRequest::query()->create(['member_id' => $player->id, 'type' => 'training', 'status' => 'pending']);
+
         $this->api('POST', "/players/{$player->id}/training-programs", [
-            'training_program_id' => $second->id, 'start_date' => '2026-12-01', 'end_date' => '2027-02-01', 'request_id' => 5,
-        ])->assertCreated()->assertJsonPath('data.request_id', 5);
+            'training_program_id' => $second->id, 'start_date' => '2026-12-01', 'end_date' => '2027-02-01', 'request_id' => $request->id,
+        ])->assertCreated()->assertJsonPath('data.request_id', $request->id);
+
+        // The request is now fulfilled by this coach.
+        $request->refresh();
+        $this->assertSame('fulfilled', $request->status->value);
+        $this->assertSame($this->coach->id, $request->handled_by);
+        $this->assertNotNull($request->fulfilled_at);
 
         $this->api('GET', "/players/{$player->id}/training-programs")
             ->assertOk()
@@ -197,6 +206,29 @@ class TrainingTest extends TestCase
 
         Event::assertDispatchedTimes(TrainingProgramAssigned::class, 2);
         $this->assertDatabaseHas('audit_logs', ['action' => 'training.assigned']);
+    }
+
+    #[Test]
+    public function request_id_must_be_a_pending_training_request_of_the_same_player(): void
+    {
+        $player = Member::factory()->create();
+        $program = $this->program();
+        $nutrition = ProgramRequest::query()->create(['member_id' => $player->id, 'type' => 'nutrition', 'status' => 'pending']);
+        $otherPlayers = ProgramRequest::query()->create(['member_id' => Member::factory()->create()->id, 'type' => 'training', 'status' => 'pending']);
+        $rejected = ProgramRequest::query()->create(['member_id' => $player->id, 'type' => 'training', 'status' => 'rejected']);
+
+        foreach ([$nutrition->id, $otherPlayers->id, $rejected->id, 99999] as $requestId) {
+            $this->assertApiError(
+                $this->api('POST', "/players/{$player->id}/training-programs", [
+                    'training_program_id' => $program->id, 'start_date' => '2026-12-01', 'request_id' => $requestId,
+                ]),
+                422,
+                'validation_failed',
+            )->assertJsonValidationErrors(['request_id']);
+        }
+
+        // Nothing was assigned.
+        $this->api('GET', "/players/{$player->id}/training-programs")->assertJsonPath('data.current', null);
     }
 
     #[Test]

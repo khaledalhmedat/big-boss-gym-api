@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "4e1f06e7-b180-44d5-970c-efe8b8bfed32",
+    "_postman_id": "d9fbf6ee-a70d-4e62-a344-88a7a4d320c4",
     "name": "Big Boss Gym API",
     "description": "Big Boss Gym backend, API v1 (backend spec v2).\n\n1. Set `base_url` (default `http://127.0.0.1:8000/api/v1` for `php artisan serve`).\n2. Run any **Login** request: the token is saved in `token` and used by every other request.\n3. Change `lang` to `en` for English error messages.\n\nEvery request sends `Accept: application/json` and `Accept-Language: {{lang}}` (collection pre-request script).\nErrors always look like `{ message, code, errors }`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -151,6 +151,50 @@
     },
     {
       "key": "performance_id",
+      "value": ""
+    },
+    {
+      "key": "food_id",
+      "value": ""
+    },
+    {
+      "key": "food2_id",
+      "value": ""
+    },
+    {
+      "key": "nutrition_plan_id",
+      "value": ""
+    },
+    {
+      "key": "meal_id",
+      "value": ""
+    },
+    {
+      "key": "meal2_id",
+      "value": ""
+    },
+    {
+      "key": "meal_food_id",
+      "value": ""
+    },
+    {
+      "key": "nutrition_assignment_id",
+      "value": ""
+    },
+    {
+      "key": "player_token",
+      "value": ""
+    },
+    {
+      "key": "request_id",
+      "value": ""
+    },
+    {
+      "key": "nutrition_request_id",
+      "value": ""
+    },
+    {
+      "key": "demo_player_id",
       "value": ""
     }
   ],
@@ -5131,6 +5175,1470 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "13 - Nutrition (F10)",
+      "description": "Admins and coaches. Food values are for ONE unit; meal values = value × quantity and are calculated, never stored. Run in order: the requests save food_id, nutrition_plan_id, meal_id, meal_food_id and nutrition_assignment_id.",
+      "item": [
+        {
+          "name": "Create food",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/foods",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "foods"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Values cannot be negative.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Chicken breast (Postman)\",\n  \"unit\": \"100 g\",\n  \"calories\": 165,\n  \"protein\": 31,\n  \"carbs\": 0,\n  \"fat\": 3.6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Chicken breast\",\n    \"unit\": \"100 g\",\n    \"calories\": 165,\n    \"protein\": 31,\n    \"carbs\": 0,\n    \"fat\": 3.6,\n    \"active\": true\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('food_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create second food",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/foods",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "foods"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"White rice (Postman)\",\n  \"unit\": \"100 g\",\n  \"calories\": 130,\n  \"protein\": 2.7,\n  \"carbs\": 28,\n  \"fat\": 0.3\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('food2_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update food",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/foods/{{food_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "foods",
+                "{{food_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Chicken breast (Postman)\",\n  \"unit\": \"100 g\",\n  \"calories\": 165,\n  \"protein\": 31,\n  \"carbs\": 0,\n  \"fat\": 3.6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List foods",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/foods?q=&active=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "foods"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "active",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 1,\n      \"name\": \"Chicken breast\",\n      \"unit\": \"100 g\",\n      \"calories\": 165,\n      \"protein\": 31,\n      \"carbs\": 0,\n      \"fat\": 3.6,\n      \"active\": true\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 1,\n    \"last_page\": 1\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create nutrition plan",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nutrition-plans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nutrition-plans"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. calories = daily target (whole number).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman cutting\",\n  \"goal\": \"fat loss\",\n  \"calories\": 2000\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Postman cutting\",\n    \"goal\": \"fat loss\",\n    \"calories\": 2000,\n    \"active\": true,\n    \"meals_count\": 0\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('nutrition_plan_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update nutrition plan",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nutrition-plans/{{nutrition_plan_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nutrition-plans",
+                "{{nutrition_plan_id}}"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. PUT replaces the plan: goal / calories left out become empty.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman cutting\",\n  \"goal\": \"fat loss\",\n  \"calories\": 2100\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List nutrition plans",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nutrition-plans?q=&active=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nutrition-plans"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "active",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add meal",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nutrition-plans/{{nutrition_plan_id}}/meals",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nutrition-plans",
+                "{{nutrition_plan_id}}",
+                "meals"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Added at the end.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Lunch\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Lunch\",\n    \"sort_order\": 1,\n    \"foods\": [],\n    \"totals\": {\n      \"calories\": 0,\n      \"protein\": 0,\n      \"carbs\": 0,\n      \"fat\": 0\n    }\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('meal_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add second meal",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nutrition-plans/{{nutrition_plan_id}}/meals",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nutrition-plans",
+                "{{nutrition_plan_id}}",
+                "meals"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Breakfast\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('meal2_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add food to meal",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nutrition-meals/{{meal_id}}/foods",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nutrition-meals",
+                "{{meal_id}}",
+                "foods"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. The food must be active and quantity > 0. The response has `totals` = the meal's new totals.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"food_id\": \"{{food_id}}\",\n  \"quantity\": 1.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"food\": {\n      \"id\": 1,\n      \"name\": \"Chicken breast\",\n      \"unit\": \"100 g\"\n    },\n    \"quantity\": 1.5,\n    \"calories\": 247.5,\n    \"protein\": 46.5,\n    \"carbs\": 0,\n    \"fat\": 5.4,\n    \"totals\": {\n      \"calories\": 247.5,\n      \"protein\": 46.5,\n      \"carbs\": 0,\n      \"fat\": 5.4\n    }\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('meal_food_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add second food to meal",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nutrition-meals/{{meal_id}}/foods",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nutrition-meals",
+                "{{meal_id}}",
+                "foods"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"food_id\": \"{{food2_id}}\",\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Change quantity",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nutrition-meal-foods/{{meal_food_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nutrition-meal-foods",
+                "{{meal_food_id}}"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. The response has the meal's new totals.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"quantity\": 2\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Move meal up",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nutrition-meals/{{meal2_id}}/move",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nutrition-meals",
+                "{{meal2_id}}",
+                "move"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Returns the plan's meals in the new order.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"direction\": \"up\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Rename meal",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nutrition-meals/{{meal_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nutrition-meals",
+                "{{meal_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Lunch (big)\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get nutrition plan",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nutrition-plans/{{nutrition_plan_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nutrition-plans",
+                "{{nutrition_plan_id}}"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Plan fields + meals[] (each with foods[] and totals) + totals."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Postman cutting\",\n    \"goal\": \"fat loss\",\n    \"calories\": 2000,\n    \"active\": true,\n    \"meals_count\": 2,\n    \"meals\": [\n      {\n        \"id\": 1,\n        \"name\": \"Lunch\",\n        \"sort_order\": 1,\n        \"foods\": [\n          {\n            \"id\": 1,\n            \"food\": {\n              \"id\": 1,\n              \"name\": \"Chicken breast\",\n              \"unit\": \"100 g\"\n            },\n            \"quantity\": 1.5,\n            \"calories\": 247.5,\n            \"protein\": 46.5,\n            \"carbs\": 0,\n            \"fat\": 5.4\n          }\n        ],\n        \"totals\": {\n          \"calories\": 247.5,\n          \"protein\": 46.5,\n          \"carbs\": 0,\n          \"fat\": 5.4\n        }\n      }\n    ],\n    \"totals\": {\n      \"calories\": 247.5,\n      \"protein\": 46.5,\n      \"carbs\": 0,\n      \"fat\": 5.4\n    }\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Assign plan to player",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/nutrition-plans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "nutrition-plans"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. The plan must be active. Closes the player's previous plan (end_date = this start_date).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nutrition_plan_id\": \"{{nutrition_plan_id}}\",\n  \"start_date\": \"{{today}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 3,\n    \"plan\": {\n      \"id\": 1,\n      \"name\": \"Postman cutting\",\n      \"calories\": 2100\n    },\n    \"start_date\": \"2026-12-22\",\n    \"end_date\": null,\n    \"active\": true,\n    \"request_id\": null\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('nutrition_assignment_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Player nutrition plans",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{player_id}}/nutrition-plans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{player_id}}",
+                "nutrition-plans"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. { current, history[] }."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Set plan end date",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/member-nutrition-plans/{{nutrition_assignment_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "member-nutrition-plans",
+                "{{nutrition_assignment_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"end_date\": \"2027-03-22\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Players and their plans",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/member-nutrition?q=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "member-nutrition"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Every player; current_plan is flat (id = plan id) or null."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"player\": {\n        \"id\": 3,\n        \"name\": \"Player Omar\"\n      },\n      \"current_plan\": {\n        \"id\": 1,\n        \"name\": \"Postman cutting\",\n        \"calories\": 2100,\n        \"start_date\": \"2026-12-22\"\n      }\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 1,\n    \"last_page\": 1\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Remove food from meal",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nutrition-meal-foods/{{meal_food_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nutrition-meal-foods",
+                "{{meal_food_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete meal",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/nutrition-meals/{{meal2_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "nutrition-meals",
+                "{{meal2_id}}"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Deletes the meal's foods too."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "14 - Program requests (F11)",
+      "description": "Players ask for a training or nutrition program; admins and coaches reject it or fulfil it by assigning a program / plan with request_id. The first request logs the demo player in and saves `player_token`.",
+      "item": [
+        {
+          "name": "Login - Player (for this folder)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Saves the demo player's token in `player_token`; `token` keeps the admin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"0922222222\",\n  \"password\": \"password1\",\n  \"device_name\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('player_token', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Player asks for a training program",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/program-requests",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "program-requests"
+              ]
+            },
+            "description": "Role: player only. Sent with `player_token` (the demo player), so the admin token stays in `token`. Coaches and admins get a program_request_created notification (F12).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"training\",\n  \"goal\": \"Build muscle\",\n  \"notes\": \"Three days a week\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 7,\n    \"player\": {\n      \"id\": 1,\n      \"name\": \"Demo Player\"\n    },\n    \"type\": \"training\",\n    \"goal\": \"Build muscle\",\n    \"notes\": \"Three days a week\",\n    \"status\": \"pending\",\n    \"handled_by\": null,\n    \"reject_reason\": null,\n    \"fulfilled_at\": null,\n    \"created_at\": \"2026-12-22T09:00:00Z\"\n  }\n}"
+            },
+            {
+              "name": "409 already_pending_request",
+              "status": "",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"لديك طلب من النوع نفسه قيد المراجعة.\",\n  \"code\": \"already_pending_request\",\n  \"errors\": {}\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('request_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Ask again (same type)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/program-requests",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "program-requests"
+              ]
+            },
+            "description": "One pending request per type → 409 already_pending_request.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"training\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = already_pending_request', () => pm.expect(res.code).to.eql('already_pending_request'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My requests (player)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/me/program-requests?page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "program-requests"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Role: player only. Their own requests.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List requests (staff)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/program-requests?status=&type=&player_id=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "program-requests"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "type",
+                  "value": ""
+                },
+                {
+                  "key": "player_id",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 7,\n      \"player\": {\n        \"id\": 1,\n        \"name\": \"Demo Player\"\n      },\n      \"type\": \"training\",\n      \"goal\": \"Build muscle\",\n      \"notes\": \"Three days a week\",\n      \"status\": \"pending\",\n      \"handled_by\": null,\n      \"reject_reason\": null,\n      \"fulfilled_at\": null,\n      \"created_at\": \"2026-12-22T09:00:00Z\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 1,\n    \"last_page\": 1\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get request",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/program-requests/{{request_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "program-requests",
+                "{{request_id}}"
+              ]
+            },
+            "description": "Roles: admin, coach, or the player who sent it."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject without a reason",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/program-requests/{{request_id}}/reject",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "program-requests",
+                "{{request_id}}",
+                "reject"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = reason_required', () => pm.expect(res.code).to.eql('reason_required'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Reject request",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/program-requests/{{request_id}}/reject",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "program-requests",
+                "{{request_id}}",
+                "reject"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. Only pending requests (else 409 conflict). The player gets program_request_rejected (F12).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Please renew your subscription first\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 7,\n    \"player\": {\n      \"id\": 1,\n      \"name\": \"Demo Player\"\n    },\n    \"type\": \"training\",\n    \"goal\": \"Build muscle\",\n    \"notes\": \"Three days a week\",\n    \"status\": \"rejected\",\n    \"handled_by\": {\n      \"id\": 1,\n      \"name\": \"Big Boss Admin\"\n    },\n    \"reject_reason\": \"Please renew your subscription first\",\n    \"fulfilled_at\": null,\n    \"created_at\": \"2026-12-22T09:00:00Z\"\n  }\n}"
+            },
+            {
+              "name": "409 conflict",
+              "status": "",
+              "code": 409,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"لا يمكن تنفيذ هذا الإجراء في الحالة الحالية.\",\n  \"code\": \"conflict\",\n  \"errors\": {}\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Player asks for a nutrition plan",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/program-requests",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "program-requests"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"nutrition\",\n  \"goal\": \"Lose 5 kg\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('nutrition_request_id', pm.response.json().data.id);",
+                  "pm.collectionVariables.set('demo_player_id', pm.response.json().data.player.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Fulfil by assigning a plan",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{demo_player_id}}/nutrition-plans",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{demo_player_id}}",
+                "nutrition-plans"
+              ]
+            },
+            "description": "Roles: admin, coach. Run **Login - Admin** (or Login - Coach) first. request_id must be this player's pending request of the same type (else 422); it becomes fulfilled.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"nutrition_plan_id\": \"{{nutrition_plan_id}}\",\n  \"start_date\": \"{{today}}\",\n  \"request_id\": \"{{nutrition_request_id}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Request is fulfilled",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/program-requests/{{nutrition_request_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "program-requests",
+                "{{nutrition_request_id}}"
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('fulfilled', () => pm.expect(pm.response.json().data.status).to.eql('fulfilled'));"
                 ]
               }
             }

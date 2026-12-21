@@ -108,4 +108,20 @@ class Member extends Model
     {
         return $this->hasMany(WorkoutSession::class);
     }
+
+    public function nutritionAssignments(): HasMany
+    {
+        return $this->hasMany(MemberNutritionPlan::class);
+    }
+
+    /** The active nutrition plan assignment, if any. */
+    public function currentNutrition(): HasOne
+    {
+        return $this->hasOne(MemberNutritionPlan::class)->ofMany(['id' => 'max'], fn ($q) => $q->where('active', true));
+    }
+
+    public function programRequests(): HasMany
+    {
+        return $this->hasMany(ProgramRequest::class);
+    }
 }

@@ -4,8 +4,12 @@ use App\Modules\Gym\Http\Controllers\AppointmentController;
 use App\Modules\Gym\Http\Controllers\AttendanceController;
 use App\Modules\Gym\Http\Controllers\CoachController;
 use App\Modules\Gym\Http\Controllers\ExerciseController;
+use App\Modules\Gym\Http\Controllers\FoodController;
+use App\Modules\Gym\Http\Controllers\NutritionAssignmentController;
+use App\Modules\Gym\Http\Controllers\NutritionPlanController;
 use App\Modules\Gym\Http\Controllers\PlanController;
 use App\Modules\Gym\Http\Controllers\PlayerController;
+use App\Modules\Gym\Http\Controllers\ProgramRequestController;
 use App\Modules\Gym\Http\Controllers\ProgressController;
 use App\Modules\Gym\Http\Controllers\SubscriptionController;
 use App\Modules\Gym\Http\Controllers\TaskController;
@@ -74,6 +78,10 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('{player}/exercises/{exercise}/progress', [WorkoutController::class, 'progress'])
             ->whereNumber('exercise')
             ->name('players.exercise-progress');
+
+        // F10 — assigned nutrition plans
+        Route::get('{player}/nutrition-plans', [NutritionAssignmentController::class, 'forPlayer'])->name('players.nutrition-plans');
+        Route::post('{player}/nutrition-plans', [NutritionAssignmentController::class, 'store'])->name('players.nutrition-plans.store');
     });
 
     // F04 — a player may read their own subscription status
@@ -171,4 +179,52 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
             ->whereNumber('performance')
             ->name('performances.destroy');
     });
+
+    Route::middleware('role:admin,coach')->group(function () {
+        // F10 — food library
+        Route::get('foods', [FoodController::class, 'index'])->name('foods.index');
+        Route::post('foods', [FoodController::class, 'store'])->name('foods.store');
+        Route::put('foods/{food}', [FoodController::class, 'update'])->whereNumber('food')->name('foods.update');
+        Route::patch('foods/{food}/active', [FoodController::class, 'setActive'])->whereNumber('food')->name('foods.active');
+
+        // F10 — plans, meals, foods of a meal
+        Route::prefix('nutrition-plans')->whereNumber('plan')->group(function () {
+            Route::get('/', [NutritionPlanController::class, 'index'])->name('nutrition-plans.index');
+            Route::post('/', [NutritionPlanController::class, 'store'])->name('nutrition-plans.store');
+            Route::get('{plan}', [NutritionPlanController::class, 'show'])->name('nutrition-plans.show');
+            Route::put('{plan}', [NutritionPlanController::class, 'update'])->name('nutrition-plans.update');
+            Route::patch('{plan}/active', [NutritionPlanController::class, 'setActive'])->name('nutrition-plans.active');
+            Route::post('{plan}/meals', [NutritionPlanController::class, 'storeMeal'])->name('nutrition-plans.meals.store');
+        });
+        Route::prefix('nutrition-meals/{meal}')->whereNumber('meal')->group(function () {
+            Route::put('/', [NutritionPlanController::class, 'updateMeal'])->name('nutrition-meals.update');
+            Route::delete('/', [NutritionPlanController::class, 'destroyMeal'])->name('nutrition-meals.destroy');
+            Route::post('move', [NutritionPlanController::class, 'moveMeal'])->name('nutrition-meals.move');
+            Route::post('foods', [NutritionPlanController::class, 'storeMealFood'])->name('nutrition-meals.foods.store');
+        });
+        Route::prefix('nutrition-meal-foods/{item}')->whereNumber('item')->group(function () {
+            Route::patch('/', [NutritionPlanController::class, 'updateMealFood'])->name('nutrition-meal-foods.update');
+            Route::delete('/', [NutritionPlanController::class, 'destroyMealFood'])->name('nutrition-meal-foods.destroy');
+        });
+        Route::get('member-nutrition', [NutritionAssignmentController::class, 'overview'])->name('member-nutrition.index');
+        Route::patch('member-nutrition-plans/{assignment}', [NutritionAssignmentController::class, 'update'])
+            ->whereNumber('assignment')
+            ->name('member-nutrition-plans.update');
+
+        // F11 — handling program requests
+        Route::get('program-requests', [ProgramRequestController::class, 'index'])->name('program-requests.index');
+        Route::post('program-requests/{programRequest}/reject', [ProgramRequestController::class, 'reject'])
+            ->whereNumber('programRequest')
+            ->name('program-requests.reject');
+    });
+
+    // F11 — players ask for programs and follow their own requests
+    Route::middleware('role:player')->group(function () {
+        Route::post('program-requests', [ProgramRequestController::class, 'store'])->name('program-requests.store');
+        Route::get('me/program-requests', [ProgramRequestController::class, 'mine'])->name('me.program-requests');
+    });
+    Route::get('program-requests/{programRequest}', [ProgramRequestController::class, 'show'])
+        ->whereNumber('programRequest')
+        ->middleware('role:admin,coach,player')
+        ->name('program-requests.show');
 });

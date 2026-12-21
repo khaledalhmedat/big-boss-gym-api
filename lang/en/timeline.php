@@ -16,4 +16,7 @@ return [
     'subscription.status_changed' => 'Subscription status changed',
     'payment.recorded' => 'Payment recorded',
     'training.assigned' => 'Training program assigned',
+    'program_request.created' => 'Requested a program',
+    'program_request.rejected' => 'Program request rejected',
+    'nutrition.assigned' => 'Nutrition plan assigned',
 ];

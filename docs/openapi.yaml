@@ -15,7 +15,7 @@ info:
     - Money-moving endpoints require an `Idempotency-Key` header (replayed responses carry `Idempotent-Replayed: true`).
     - Auth endpoints are rate limited per IP; exceeding it → 429 `too_many_requests` with `Retry-After`.
 
-    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**, **F04 — subscriptions & payments**, **F05 — attendance**, **F06 — appointments**, **F18 — tasks**, **F07 — measurements & photos**, **F08 — exercises & programs**, **F09 — workouts**.
+    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**, **F04 — subscriptions & payments**, **F05 — attendance**, **F06 — appointments**, **F18 — tasks**, **F07 — measurements & photos**, **F08 — exercises & programs**, **F09 — workouts**, **F10 — nutrition**, **F11 — program requests**.
     Follows the backend spec **v2**.
 servers:
   - url: /api/v1
@@ -32,6 +32,8 @@ tags:
   - name: F07 Progress
   - name: F08 Training
   - name: F09 Workouts
+  - name: F10 Nutrition
+  - name: F11 Program requests
 
 paths:
   /auth/login:
@@ -1538,7 +1540,7 @@ paths:
                 training_program_id: { type: integer, description: An active program }
                 start_date: { type: string, format: date }
                 end_date: { type: string, format: date, nullable: true }
-                request_id: { type: integer, nullable: true, description: The program request this answers (F11) }
+                request_id: { type: integer, nullable: true, description: "The player's pending training request this answers; it becomes fulfilled. Otherwise 422 on request_id." }
       responses:
         '201':
           description: Assigned
@@ -1728,6 +1730,548 @@ paths:
         '404': { $ref: '#/components/responses/NotFound' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
+  /foods:
+    get:
+      tags: [F10 Nutrition]
+      summary: The food library (admin, coach)
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: active, in: query, schema: { type: boolean } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Food' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [F10 Nutrition]
+      summary: Add a food (admin, coach). Values are for ONE unit and cannot be negative.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, unit, calories, protein, carbs, fat]
+              properties:
+                name: { type: string }
+                unit: { type: string, example: '100 g' }
+                calories: { type: number, minimum: 0 }
+                protein: { type: number, minimum: 0 }
+                carbs: { type: number, minimum: 0 }
+                fat: { type: number, minimum: 0 }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Food' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /foods/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [F10 Nutrition]
+      summary: Replace a food (admin, coach)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, unit, calories, protein, carbs, fat]
+              properties:
+                name: { type: string }
+                unit: { type: string, example: '100 g' }
+                calories: { type: number, minimum: 0 }
+                protein: { type: number, minimum: 0 }
+                carbs: { type: number, minimum: 0 }
+                fat: { type: number, minimum: 0 }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Food' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /foods/{id}/active:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [F10 Nutrition]
+      summary: Activate / deactivate (admin, coach). Inactive foods cannot be added to meals.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [active]
+              properties:
+                active: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Food' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /nutrition-plans:
+    get:
+      tags: [F10 Nutrition]
+      summary: Nutrition plans (admin, coach)
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: active, in: query, schema: { type: boolean } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/NutritionPlan' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [F10 Nutrition]
+      summary: Create a plan (admin, coach)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                goal: { type: string, nullable: true }
+                calories: { type: integer, nullable: true, description: Daily target }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/NutritionPlan' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /nutrition-plans/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F10 Nutrition]
+      summary: A plan with meals[] (each with foods[] and totals) and the plan's totals (admin, coach)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/NutritionPlanDetail' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [F10 Nutrition]
+      summary: Replace a plan (admin, coach)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                goal: { type: string, nullable: true }
+                calories: { type: integer, nullable: true, description: Daily target }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/NutritionPlan' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /nutrition-plans/{id}/active:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [F10 Nutrition]
+      summary: Activate / deactivate (admin, coach). Inactive plans cannot be assigned.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [active]
+              properties:
+                active: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/NutritionPlan' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /nutrition-plans/{id}/meals:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F10 Nutrition]
+      summary: Add a meal at the end (admin, coach)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Meal' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /nutrition-meals/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [F10 Nutrition]
+      summary: Rename a meal (admin, coach)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Meal' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      tags: [F10 Nutrition]
+      summary: Delete a meal and its foods (admin, coach)
+      responses:
+        '204': { description: Done }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /nutrition-meals/{id}/move:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F10 Nutrition]
+      summary: Move a meal up or down (admin, coach). Returns the plan's meals in the new order.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [direction]
+              properties:
+                direction: { type: string, enum: [up, down] }
+      responses:
+        '200':
+          description: The plan's meals
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Meal' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /nutrition-meals/{id}/foods:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F10 Nutrition]
+      summary: Add a food to a meal (admin, coach). The response also has totals = the meal's new totals.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [food_id, quantity]
+              properties:
+                food_id: { type: integer, description: An active food }
+                quantity: { type: number, exclusiveMinimum: true, minimum: 0, example: 1.5, description: Number of units }
+      responses:
+        '201':
+          description: Added
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/MealFoodWithTotals' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /nutrition-meal-foods/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [F10 Nutrition]
+      summary: Change the quantity (admin, coach). The response also has the meal's new totals.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [quantity]
+              properties:
+                quantity: { type: number, exclusiveMinimum: true, minimum: 0 }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/MealFoodWithTotals' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      tags: [F10 Nutrition]
+      summary: Remove a food from its meal (admin, coach)
+      responses:
+        '204': { description: Done }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /member-nutrition:
+    get:
+      tags: [F10 Nutrition]
+      summary: Every player with their current plan, or null (admin, coach)
+      parameters:
+        - { name: q, in: query, schema: { type: string }, description: Player name or phone }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/MemberNutrition' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /players/{id}/nutrition-plans:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F10 Nutrition]
+      summary: The player's current plan and history (admin, coach)
+      responses:
+        '200':
+          description: current is null when nothing is active
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      current: { allOf: [{ $ref: '#/components/schemas/NutritionAssignment' }], nullable: true }
+                      history: { type: array, items: { $ref: '#/components/schemas/NutritionAssignment' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    post:
+      tags: [F10 Nutrition]
+      summary: Assign a plan (admin, coach). Closes the previous one (its end_date = the new start_date); the player gets a nutrition_assigned notification (F12).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [nutrition_plan_id, start_date]
+              properties:
+                nutrition_plan_id: { type: integer, description: An active plan }
+                start_date: { type: string, format: date }
+                request_id: { type: integer, nullable: true, description: "The player's pending nutrition request; it becomes fulfilled. Otherwise 422 on request_id." }
+      responses:
+        '201':
+          description: Assigned
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/NutritionAssignment' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /member-nutrition-plans/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [F10 Nutrition]
+      summary: Change end_date and/or active (admin, coach). Activating closes the other active one.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                end_date: { type: string, format: date, nullable: true }
+                active: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/NutritionAssignment' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /program-requests:
+    get:
+      tags: [F11 Program requests]
+      summary: All requests (admin, coach)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, rejected, fulfilled] } }
+        - { name: type, in: query, schema: { type: string, enum: [training, nutrition] } }
+        - { name: player_id, in: query, schema: { type: integer } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/ProgramRequest' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [F11 Program requests]
+      summary: Ask for a program (player only). Every coach and admin gets program_request_created (F12).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string, enum: [training, nutrition] }
+                goal: { type: string, nullable: true }
+                notes: { type: string, nullable: true }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ProgramRequest' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: '`already_pending_request` — one pending request per type', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /me/program-requests:
+    get:
+      tags: [F11 Program requests]
+      summary: The player's own requests (player only)
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/ProgramRequest' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /program-requests/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F11 Program requests]
+      summary: One request (admin, coach, or the player who sent it)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ProgramRequest' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /program-requests/{id}/reject:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F11 Program requests]
+      summary: Reject (admin, coach). The player gets program_request_rejected (F12). Fulfilling happens by assigning a program or plan with request_id.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ProgramRequest' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`conflict` — the request is not pending', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: '`reason_required` or `validation_failed`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
 components:
   securitySchemes:
     bearer:
@@ -1818,8 +2362,8 @@ components:
       properties:
         type:
           type: string
-          enum: [player.created, player.updated, player.coach_changed, player.frozen, player.unfrozen, activation_code.issued, activation_code.revoked, account.activated, account.phone_changed, subscription.created, subscription.renewed, subscription.status_changed, payment.recorded, training.assigned]
-        icon: { type: string, enum: [user_plus, edit, swap, pause, play, key, key_off, check, phone, card, refresh, cash, dumbbell, info] }
+          enum: [player.created, player.updated, player.coach_changed, player.frozen, player.unfrozen, activation_code.issued, activation_code.revoked, account.activated, account.phone_changed, subscription.created, subscription.renewed, subscription.status_changed, payment.recorded, training.assigned, nutrition.assigned, program_request.created, program_request.rejected]
+        icon: { type: string, enum: [user_plus, edit, swap, pause, play, key, key_off, check, phone, card, refresh, cash, dumbbell, food, request, close, info] }
         text: { type: string, description: Ready to display, in the Accept-Language language }
         at: { type: string, format: date-time }
 
@@ -2033,6 +2577,107 @@ components:
         actual_reps: { type: integer }
         actual_weight: { type: number }
         rpe: { type: number, nullable: true }
+
+    Food:
+      type: object
+      description: Values for ONE unit, as JSON numbers.
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        unit: { type: string, example: '100 g' }
+        calories: { type: number }
+        protein: { type: number }
+        carbs: { type: number }
+        fat: { type: number }
+        active: { type: boolean }
+
+    NutritionTotals:
+      type: object
+      properties:
+        calories: { type: number }
+        protein: { type: number }
+        carbs: { type: number }
+        fat: { type: number }
+
+    NutritionPlan:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        goal: { type: string, nullable: true }
+        calories: { type: integer, nullable: true, description: Daily target }
+        active: { type: boolean }
+        meals_count: { type: integer }
+
+    NutritionPlanDetail:
+      allOf:
+        - $ref: '#/components/schemas/NutritionPlan'
+        - type: object
+          properties:
+            meals: { type: array, items: { $ref: '#/components/schemas/Meal' } }
+            totals: { $ref: '#/components/schemas/NutritionTotals' }
+
+    Meal:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        sort_order: { type: integer }
+        foods: { type: array, items: { $ref: '#/components/schemas/MealFood' } }
+        totals: { $ref: '#/components/schemas/NutritionTotals' }
+
+    MealFood:
+      type: object
+      description: calories / protein / carbs / fat = food value × quantity, calculated (not stored).
+      properties:
+        id: { type: integer }
+        food: { type: object, properties: { id: { type: integer }, name: { type: string }, unit: { type: string } } }
+        quantity: { type: number }
+        calories: { type: number }
+        protein: { type: number }
+        carbs: { type: number }
+        fat: { type: number }
+
+    MealFoodWithTotals:
+      allOf:
+        - $ref: '#/components/schemas/MealFood'
+        - type: object
+          properties:
+            totals: { $ref: '#/components/schemas/NutritionTotals' }
+
+    NutritionAssignment:
+      type: object
+      properties:
+        id: { type: integer, description: Assignment id }
+        plan: { type: object, properties: { id: { type: integer }, name: { type: string }, calories: { type: integer, nullable: true } } }
+        start_date: { type: string, format: date }
+        end_date: { type: string, format: date, nullable: true }
+        active: { type: boolean }
+        request_id: { type: integer, nullable: true }
+
+    MemberNutrition:
+      type: object
+      properties:
+        player: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        current_plan:
+          type: object
+          nullable: true
+          description: Flat object; id is the PLAN id.
+          properties: { id: { type: integer }, name: { type: string }, calories: { type: integer, nullable: true }, start_date: { type: string, format: date } }
+
+    ProgramRequest:
+      type: object
+      properties:
+        id: { type: integer }
+        player: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        type: { type: string, enum: [training, nutrition] }
+        goal: { type: string, nullable: true }
+        notes: { type: string, nullable: true }
+        status: { type: string, enum: [pending, rejected, fulfilled] }
+        handled_by: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string } } }
+        reject_reason: { type: string, nullable: true }
+        fulfilled_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
 
     ActivationCode:
       type: object
