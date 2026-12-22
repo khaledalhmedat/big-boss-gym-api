@@ -4,6 +4,7 @@ use App\Modules\Gym\Http\Controllers\AppointmentController;
 use App\Modules\Gym\Http\Controllers\AttendanceController;
 use App\Modules\Gym\Http\Controllers\BroadcastController;
 use App\Modules\Gym\Http\Controllers\CoachController;
+use App\Modules\Gym\Http\Controllers\DashboardController;
 use App\Modules\Gym\Http\Controllers\ExerciseController;
 use App\Modules\Gym\Http\Controllers\FoodController;
 use App\Modules\Gym\Http\Controllers\MeController;
@@ -118,6 +119,12 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
 
         // F12 — message a group of users
         Route::post('notifications/broadcast', BroadcastController::class)->name('notifications.broadcast');
+
+        // F17 — dashboard and reports (?format=csv)
+        Route::get('dashboard', [DashboardController::class, 'dashboard'])->name('dashboard');
+        Route::get('reports/subscriptions', [DashboardController::class, 'subscriptions'])->name('reports.subscriptions');
+        Route::get('reports/attendance', [DashboardController::class, 'attendance'])->name('reports.attendance');
+        Route::get('reports/players', [DashboardController::class, 'players'])->name('reports.players');
     });
 
     Route::middleware('role:admin,coach')->group(function () {

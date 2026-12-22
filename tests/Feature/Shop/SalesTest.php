@@ -41,6 +41,19 @@ class SalesTest extends ShopTestCase
     }
 
     #[Test]
+    public function changing_a_sale_later_keeps_its_sale_time(): void
+    {
+        // Regression: on MariaDB sold_at used to be rewritten on every update of the row.
+        $this->travelTo('2026-12-20 09:00:00');
+        $sale = $this->sell(1);
+        $this->assertSame('2026-12-20T09:00:00Z', $sale['sold_at']);
+
+        $this->travelTo('2026-12-21 15:00:00');
+        $this->shop('POST', "sales/{$sale['id']}/void", ['reason' => 'Cashier mistake'])->assertOk()
+            ->assertJsonPath('data.sold_at', '2026-12-20T09:00:00Z');
+    }
+
+    #[Test]
     public function selling_more_than_available_is_refused(): void
     {
         $this->whey->forceFill(['qty_reserved' => 8])->save(); // reserved by orders

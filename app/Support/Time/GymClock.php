@@ -17,4 +17,18 @@ class GymClock
     {
         return self::now()->toDateString();
     }
+
+    /** The UTC instant a gym day starts: "2026-12-23" → 2026-12-22 22:00 UTC (Damascus is UTC+2/+3). */
+    public static function startOfDayUtc(string $date): CarbonImmutable
+    {
+        return CarbonImmutable::parse($date, config('api.gym.timezone'))->startOfDay()->utc();
+    }
+
+    /** The gym date of a stored timestamp (a string from the database is UTC). */
+    public static function dateOf(\DateTimeInterface|string $instant): string
+    {
+        $utc = is_string($instant) ? CarbonImmutable::parse($instant, 'UTC') : CarbonImmutable::instance($instant);
+
+        return $utc->setTimezone(config('api.gym.timezone'))->toDateString();
+    }
 }

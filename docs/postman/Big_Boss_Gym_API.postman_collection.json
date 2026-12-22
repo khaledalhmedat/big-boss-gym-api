@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "53027664-1db7-414a-9bfe-d5a59d9d59c8",
+    "_postman_id": "6d1143be-3ff9-4261-972e-2ba24633a974",
     "name": "Big Boss Gym API",
     "description": "Big Boss Gym backend, API v1 (backend spec v2).\n\n1. Set `base_url` (default `http://127.0.0.1:8000/api/v1` for `php artisan serve`).\n2. Run any **Login** request: the token is saved in `token` and used by every other request.\n3. Change `lang` to `en` for English error messages.\n\nEvery request sends `Accept: application/json` and `Accept-Language: {{lang}}` (collection pre-request script).\nErrors always look like `{ message, code, errors }`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -10556,6 +10556,753 @@
       ]
     },
     {
+      "name": "19 - Dashboard & Reports (F17)",
+      "description": "Admin dashboards, reports, the stock check and the audit trail. Dates are gym days (Asia/Damascus); from / to default to the current month. Shop figures count completed sales net of returns (voided sales are left out), in USD at each sale's own rate. Reports keep stable snake_case keys: the app builds its tables from the first row's keys.",
+      "item": [
+        {
+          "name": "Gym dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard"
+              ]
+            },
+            "description": "Role: admin only (coach, player, customer → 403). Add `format=csv` for a CSV download (UTF-8 with BOM, same columns as rows[]; Amounts are { SYP, USD }; expiring_soon / renewals = within 7 days."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"stats\": {\n      \"players_total\": 120,\n      \"active_subscriptions\": 85,\n      \"pending_subscriptions\": 9,\n      \"expiring_soon\": 6,\n      \"revenue_month\": {\n        \"SYP\": \"1250000.00\",\n        \"USD\": \"0.00\"\n      },\n      \"payments_today\": {\n        \"SYP\": \"150000.00\",\n        \"USD\": \"0.00\"\n      },\n      \"outstanding\": {\n        \"SYP\": \"420000.00\",\n        \"USD\": \"0.00\"\n      },\n      \"attendance_today\": 41\n    },\n    \"renewals\": [\n      {\n        \"subscription_id\": 5,\n        \"player\": {\n          \"id\": 3,\n          \"name\": \"Omar\"\n        },\n        \"plan_name\": \"Monthly\",\n        \"end_date\": \"2026-12-25\",\n        \"days_left\": 2,\n        \"remaining\": \"0.00\"\n      }\n    ],\n    \"tasks_due\": [],\n    \"appointments_upcoming\": [],\n    \"recent_activity\": [\n      {\n        \"icon\": \"cash\",\n        \"text\": \"سُجّلت دفعة PAY-000009\",\n        \"user\": {\n          \"id\": 1,\n          \"name\": \"Big Boss Admin\"\n        },\n        \"at\": \"2026-12-23T09:00:00Z\"\n      }\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Report - subscriptions",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/subscriptions?from=&to=&status=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "subscriptions"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Role: admin only (coach, player, customer → 403). Add `format=csv` for a CSV download (UTF-8 with BOM, same columns as rows[]; nested { id, name } / { label } become the name or label, and { SYP, USD } becomes \"SYP x | USD y\"). from / to filter the start date. status = active | pending_payment | expired."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"summary\": {\n      \"count\": 1,\n      \"total\": \"100000.00\",\n      \"paid\": \"40000.00\",\n      \"remaining\": \"60000.00\"\n    },\n    \"rows\": [\n      {\n        \"player\": {\n          \"id\": 3,\n          \"name\": \"Omar\"\n        },\n        \"plan_name\": \"Monthly\",\n        \"status\": \"pending_payment\",\n        \"start_date\": \"2026-12-10\",\n        \"end_date\": \"2027-01-10\",\n        \"price\": \"100000.00\",\n        \"paid\": \"40000.00\",\n        \"remaining\": \"60000.00\"\n      }\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Report - subscriptions (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/subscriptions?format=csv",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "subscriptions"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "csv"
+                }
+              ]
+            },
+            "description": "Role: admin only (coach, player, customer → 403). Add `format=csv` for a CSV download (UTF-8 with BOM, same columns as rows[]; nested { id, name } / { label } become the name or label, and { SYP, USD } becomes \"SYP x | USD y\")."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CSV', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Report - attendance",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/attendance?from=&to=&player_id=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "attendance"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                },
+                {
+                  "key": "player_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Role: admin only (coach, player, customer → 403). Add `format=csv` for a CSV download (UTF-8 with BOM, same columns as rows[]; nested { id, name } / { label } become the name or label, and { SYP, USD } becomes \"SYP x | USD y\"). avg_per_day = visits ÷ days in the range."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"summary\": {\n      \"total_visits\": 4,\n      \"unique_players\": 2,\n      \"avg_per_day\": 1\n    },\n    \"rows\": [\n      {\n        \"player\": {\n          \"id\": 3,\n          \"name\": \"Omar\"\n        },\n        \"visits\": 3,\n        \"last_visit\": \"2026-12-03\"\n      }\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Report - players",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/players?status=&plan_id=&coach_id=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "players"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "plan_id",
+                  "value": ""
+                },
+                {
+                  "key": "coach_id",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Role: admin only (coach, player, customer → 403). Add `format=csv` for a CSV download (UTF-8 with BOM, same columns as rows[]; nested { id, name } / { label } become the name or label, and { SYP, USD } becomes \"SYP x | USD y\"). status = the newest subscription's (active | pending_payment | expired) or none; balance_due = owed over all subscriptions."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"summary\": {\n      \"total\": 4,\n      \"active\": 1,\n      \"expired\": 1,\n      \"pending\": 1\n    },\n    \"rows\": [\n      {\n        \"player\": {\n          \"id\": 3,\n          \"name\": \"Omar\"\n        },\n        \"plan_name\": \"Monthly\",\n        \"status\": \"expired\",\n        \"end_date\": \"2026-11-01\",\n        \"balance_due\": \"30000.00\"\n      }\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Shop dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "dashboard"
+              ]
+            },
+            "description": "Role: admin only. sales_* are { SYP, USD } in each sale's currency; gross_profit_month and stock_value_usd are USD. out_of_stock = active variants with nothing left to sell."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"kpis\": {\n      \"sales_today\": {\n        \"SYP\": \"195000.00\",\n        \"USD\": \"50.00\"\n      },\n      \"sales_month\": {\n        \"SYP\": \"195000.00\",\n        \"USD\": \"100.00\"\n      },\n      \"gross_profit_month\": \"72.00\",\n      \"stock_value_usd\": \"167.00\",\n      \"supplier_debt\": {\n        \"SYP\": \"0.00\",\n        \"USD\": \"210.00\"\n      },\n      \"pending_receipt_count\": 1,\n      \"out_of_stock_count\": 1,\n      \"new_orders_count\": 1\n    },\n    \"recent_sales\": [],\n    \"top_products\": [],\n    \"out_of_stock\": []\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Shop report - sales",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/reports/sales?from=&to=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "reports",
+                "sales"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Role: admin only (coach, player, customer → 403). Add `format=csv` for a CSV download (UTF-8 with BOM, same columns as rows[]; nested { id, name } / { label } become the name or label, and { SYP, USD } becomes \"SYP x | USD y\"). One row per day with sales."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"summary\": {\n      \"count\": 2,\n      \"revenue\": {\n        \"SYP\": \"195000.00\",\n        \"USD\": \"50.00\"\n      }\n    },\n    \"rows\": [\n      {\n        \"date\": \"2026-12-20\",\n        \"count\": 2,\n        \"total_usd\": \"65.00\"\n      }\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Shop report - profit",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/reports/profit?from=&to=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "reports",
+                "profit"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Role: admin only (coach, player, customer → 403). Add `format=csv` for a CSV download (UTF-8 with BOM, same columns as rows[]; nested { id, name } / { label } become the name or label, and { SYP, USD } becomes \"SYP x | USD y\"). Cost = the average cost kept on each sale line. pct_margin = profit ÷ revenue × 100."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"revenue_usd\": \"65.00\",\n    \"cogs_usd\": \"23.00\",\n    \"gross_profit_usd\": \"42.00\",\n    \"pct_margin\": 64.62,\n    \"rows\": [\n      {\n        \"date\": \"2026-12-20\",\n        \"revenue_usd\": \"65.00\",\n        \"gross_profit_usd\": \"42.00\"\n      }\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Shop report - profit (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/reports/profit?format=csv",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "reports",
+                "profit"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "csv"
+                }
+              ]
+            },
+            "description": "Role: admin only (coach, player, customer → 403). Add `format=csv` for a CSV download (UTF-8 with BOM, same columns as rows[]; nested { id, name } / { label } become the name or label, and { SYP, USD } becomes \"SYP x | USD y\")."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CSV', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Shop report - top products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/reports/top-products?from=&to=&limit=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "reports",
+                "top-products"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Role: admin only (coach, player, customer → 403). Add `format=csv` for a CSV download (UTF-8 with BOM, same columns as rows[]; nested { id, name } / { label } become the name or label, and { SYP, USD } becomes \"SYP x | USD y\"). By quantity sold."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"variant\": {\n        \"label\": \"Whey Protein — 2 kg / Chocolate\",\n        \"sku\": \"WHEY-2KG-CHOC\"\n      },\n      \"qty\": 3,\n      \"revenue_usd\": \"165.00\",\n      \"profit_usd\": \"51.00\"\n    }\n  ]\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Shop report - stock valuation",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/reports/stock-valuation",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "reports",
+                "stock-valuation"
+              ]
+            },
+            "description": "Role: admin only (coach, player, customer → 403). Add `format=csv` for a CSV download (UTF-8 with BOM, same columns as rows[]; nested { id, name } / { label } become the name or label, and { SYP, USD } becomes \"SYP x | USD y\"). Sellable stock × average cost."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"total_usd\": \"304.00\",\n    \"rows\": [\n      {\n        \"variant\": {\n          \"label\": \"Whey Protein — 2 kg / Chocolate\",\n          \"sku\": \"WHEY-2KG-CHOC\"\n        },\n        \"qty_sellable\": 8,\n        \"avg_cost_usd\": \"38.00\",\n        \"value_usd\": \"304.00\"\n      }\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Shop report - suppliers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/reports/suppliers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "reports",
+                "suppliers"
+              ]
+            },
+            "description": "Role: admin only (coach, player, customer → 403). Add `format=csv` for a CSV download (UTF-8 with BOM, same columns as rows[]; nested { id, name } / { label } become the name or label, and { SYP, USD } becomes \"SYP x | USD y\"). purchases_total = goods received, paid_total = debt settled, balance = what we owe (opening + received − paid)."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"supplier\": {\n        \"id\": 1,\n        \"name\": \"Nutri Co\"\n      },\n      \"purchases_total\": {\n        \"SYP\": \"0.00\",\n        \"USD\": \"380.00\"\n      },\n      \"paid_total\": {\n        \"SYP\": \"0.00\",\n        \"USD\": \"100.00\"\n      },\n      \"balance\": {\n        \"SYP\": \"0.00\",\n        \"USD\": \"280.00\"\n      }\n    }\n  ]\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Shop report - suppliers (CSV)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/reports/suppliers?format=csv",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "reports",
+                "suppliers"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "csv"
+                }
+              ]
+            },
+            "description": "Role: admin only (coach, player, customer → 403). Add `format=csv` for a CSV download (UTF-8 with BOM, same columns as rows[]; nested { id, name } / { label } become the name or label, and { SYP, USD } becomes \"SYP x | USD y\")."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('CSV', () => pm.expect(pm.response.headers.get('Content-Type')).to.include('text/csv'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Shop verify",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/verify",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "verify"
+              ]
+            },
+            "description": "Role: admin only. Compares every variant's stored balance (per bucket) with the sum of its movements. ok=false when anything differs."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"ok\": true,\n    \"checked\": 6,\n    \"mismatches\": []\n  }\n}"
+            },
+            {
+              "name": "200 mismatch",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"ok\": false,\n    \"checked\": 6,\n    \"mismatches\": [\n      {\n        \"variant\": {\n          \"label\": \"Whey Protein — 2 kg / Chocolate\",\n          \"sku\": \"WHEY-2KG-CHOC\"\n        },\n        \"bucket\": \"sellable\",\n        \"balance\": 99,\n        \"movements_sum\": 8\n      }\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.test('Stock matches movements', () => pm.expect(pm.response.json().data.ok).to.eql(true));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Audit trail",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/audit?page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "audit"
+              ],
+              "query": [
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Role: admin only. Sensitive operations (accounts and codes, subscriptions and payments, shop), newest first."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 51,\n      \"user\": {\n        \"id\": 1,\n        \"name\": \"Big Boss Admin\"\n      },\n      \"action\": \"shop.sale_created\",\n      \"ref\": \"INV-000004\",\n      \"detail\": {\n        \"total\": \"50.00\",\n        \"currency\": \"USD\"\n      },\n      \"created_at\": \"2026-12-23T09:00:00Z\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 51,\n    \"last_page\": 3\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "99 - Error scenarios",
       "description": "Requests that must fail, to check the unified error body { message, code, errors }.",
       "item": [
@@ -11584,6 +12331,87 @@
                 }
               ]
             }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = validation_failed', () => pm.expect(res.code).to.eql('validation_failed'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 - customer opens the dashboard",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/dashboard",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "dashboard"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = forbidden', () => pm.expect(res.code).to.eql('forbidden'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "422 - report with a bad format",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/reports/players?format=pdf",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "reports",
+                "players"
+              ],
+              "query": [
+                {
+                  "key": "format",
+                  "value": "pdf"
+                }
+              ]
+            },
+            "description": ""
           },
           "response": [],
           "event": [

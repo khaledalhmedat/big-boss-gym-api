@@ -7,6 +7,7 @@ use App\Modules\Shop\Http\Controllers\InventoryController;
 use App\Modules\Shop\Http\Controllers\OrderController;
 use App\Modules\Shop\Http\Controllers\PurchasingController;
 use App\Modules\Shop\Http\Controllers\SaleController;
+use App\Modules\Shop\Http\Controllers\ShopReportController;
 use App\Modules\Shop\Http\Controllers\StoreController;
 use Illuminate\Support\Facades\Route;
 
@@ -75,6 +76,16 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin'])->prefix('shop')->nam
     Route::post('sales/{sale}/void', [SaleController::class, 'void'])->whereNumber('sale')->name('sales.void');
     Route::post('sales/{sale}/returns', [SaleController::class, 'storeReturn'])->whereNumber('sale')->middleware('idempotent')->name('sales.returns.store');
     Route::get('returns', [SaleController::class, 'returns'])->name('returns.index');
+
+    // F17 — dashboard, reports (?format=csv), stock check, audit trail
+    Route::get('dashboard', [ShopReportController::class, 'dashboard'])->name('dashboard');
+    Route::get('reports/sales', [ShopReportController::class, 'sales'])->name('reports.sales');
+    Route::get('reports/profit', [ShopReportController::class, 'profit'])->name('reports.profit');
+    Route::get('reports/top-products', [ShopReportController::class, 'topProducts'])->name('reports.top-products');
+    Route::get('reports/stock-valuation', [ShopReportController::class, 'stockValuation'])->name('reports.stock-valuation');
+    Route::get('reports/suppliers', [ShopReportController::class, 'suppliers'])->name('reports.suppliers');
+    Route::get('verify', [ShopReportController::class, 'verify'])->name('verify');
+    Route::get('audit', [ShopReportController::class, 'audit'])->name('audit');
 });
 
 /*

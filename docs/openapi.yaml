@@ -15,7 +15,7 @@ info:
     - Money-moving endpoints require an `Idempotency-Key` header (replayed responses carry `Idempotent-Replayed: true`).
     - Auth endpoints are rate limited per IP; exceeding it → 429 `too_many_requests` with `Retry-After`.
 
-    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**, **F04 — subscriptions & payments**, **F05 — attendance**, **F06 — appointments**, **F18 — tasks**, **F07 — measurements & photos**, **F08 — exercises & programs**, **F09 — workouts**, **F10 — nutrition**, **F11 — program requests**, **F12 — notifications**, **F13 — player app (/me)**, **F15 — internal shop**, **F14 — customer store**, **F16 — order handling**.
+    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**, **F04 — subscriptions & payments**, **F05 — attendance**, **F06 — appointments**, **F18 — tasks**, **F07 — measurements & photos**, **F08 — exercises & programs**, **F09 — workouts**, **F10 — nutrition**, **F11 — program requests**, **F12 — notifications**, **F13 — player app (/me)**, **F15 — internal shop**, **F14 — customer store**, **F16 — order handling**, **F17 — dashboards & reports**.
     Follows the backend spec **v2**.
 servers:
   - url: /api/v1
@@ -39,6 +39,7 @@ tags:
   - name: F15 Shop
   - name: F14 Store
   - name: F16 Orders (admin)
+  - name: F17 Reports
 
 paths:
   /auth/login:
@@ -3963,6 +3964,270 @@ paths:
         '409': { description: 'conflict — delivered or cancelled', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '422': { description: 'reason_required', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
 
+  /dashboard:
+    get:
+      tags: [F17 Reports]
+      summary: Gym dashboard (admin)
+      description: Amounts are per currency. expiring_soon and renewals = newest subscriptions ending within 7 days. recent_activity comes from the audit trail; its text follows Accept-Language.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      stats: { type: object, properties: { players_total: { type: integer }, active_subscriptions: { type: integer }, pending_subscriptions: { type: integer }, expiring_soon: { type: integer }, revenue_month: { $ref: '#/components/schemas/CurrencyAmounts' }, payments_today: { $ref: '#/components/schemas/CurrencyAmounts' }, outstanding: { $ref: '#/components/schemas/CurrencyAmounts' }, attendance_today: { type: integer } } }
+                      renewals: { type: array, items: { type: object, properties: { subscription_id: { type: integer }, player: { type: object, properties: { id: { type: integer }, name: { type: string } } }, plan_name: { type: string }, end_date: { type: string, format: date }, days_left: { type: integer }, remaining: { type: string, example: '55.00' } } } }
+                      tasks_due: { type: array, items: { $ref: '#/components/schemas/Task' } }
+                      appointments_upcoming: { type: array, items: { $ref: '#/components/schemas/Appointment' } }
+                      recent_activity: { type: array, items: { type: object, properties: { icon: { type: string }, text: { type: string }, user: { type: object, properties: { id: { type: integer }, name: { type: string } } }, at: { type: string, format: date-time } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /reports/subscriptions:
+    get:
+      tags: [F17 Reports]
+      summary: Subscriptions report (admin)
+      description: "Admin only. ?format=csv returns the rows as CSV (same columns; nested objects become their name or label, { SYP, USD } becomes \"SYP x | USD y\"; at most 5000 rows). from / to filter the start date."
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date }, description: Gym day; default = first day of the month of to }
+        - { name: to, in: query, schema: { type: string, format: date }, description: Gym day; default = today }
+        - { name: status, in: query, schema: { type: string, enum: [active, pending_payment, expired] } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv] }, description: 'csv → text/csv; charset=UTF-8 with BOM, the rows only' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: object, properties: { summary: { type: object, properties: { count: { type: integer }, total: { type: string, example: '55.00' }, paid: { type: string, example: '55.00' }, remaining: { type: string, example: '55.00' } } }, rows: { type: array, items: { type: object, properties: { player: { type: object, properties: { id: { type: integer }, name: { type: string } } }, plan_name: { type: string }, status: { type: string }, start_date: { type: string, format: date }, end_date: { type: string, format: date }, price: { type: string, example: '55.00' }, paid: { type: string, example: '55.00' }, remaining: { type: string, example: '55.00' } } } } } }
+            text/csv: { schema: { type: string } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /reports/attendance:
+    get:
+      tags: [F17 Reports]
+      summary: Attendance report (admin)
+      description: "Admin only. ?format=csv returns the rows as CSV (same columns; nested objects become their name or label, { SYP, USD } becomes \"SYP x | USD y\"; at most 5000 rows). avg_per_day = visits ÷ days in the range."
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date }, description: Gym day; default = first day of the month of to }
+        - { name: to, in: query, schema: { type: string, format: date }, description: Gym day; default = today }
+        - { name: player_id, in: query, schema: { type: integer } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv] }, description: 'csv → text/csv; charset=UTF-8 with BOM, the rows only' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: object, properties: { summary: { type: object, properties: { total_visits: { type: integer }, unique_players: { type: integer }, avg_per_day: { type: number } } }, rows: { type: array, items: { type: object, properties: { player: { type: object, properties: { id: { type: integer }, name: { type: string } } }, visits: { type: integer }, last_visit: { type: string, format: date } } } } } }
+            text/csv: { schema: { type: string } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /reports/players:
+    get:
+      tags: [F17 Reports]
+      summary: Players report (admin)
+      description: "Admin only. ?format=csv returns the rows as CSV (same columns; nested objects become their name or label, { SYP, USD } becomes \"SYP x | USD y\"; at most 5000 rows). status = the newest subscription's status, or none; balance_due = owed over all subscriptions."
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [active, pending_payment, expired, none] } }
+        - { name: plan_id, in: query, schema: { type: integer } }
+        - { name: coach_id, in: query, schema: { type: integer } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv] }, description: 'csv → text/csv; charset=UTF-8 with BOM, the rows only' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: object, properties: { summary: { type: object, properties: { total: { type: integer }, active: { type: integer }, expired: { type: integer }, pending: { type: integer } } }, rows: { type: array, items: { type: object, properties: { player: { type: object, properties: { id: { type: integer }, name: { type: string } } }, plan_name: { type: string, nullable: true }, status: { type: string }, end_date: { type: string, format: date, nullable: true }, balance_due: { type: string, example: '55.00' } } } } } }
+            text/csv: { schema: { type: string } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/dashboard:
+    get:
+      tags: [F17 Reports]
+      summary: Shop dashboard (admin)
+      description: Completed sales net of returns. sales_* per currency; gross_profit_month and stock_value_usd in USD. out_of_stock = active variants with sellable − reserved ≤ 0.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      kpis: { type: object, properties: { sales_today: { $ref: '#/components/schemas/CurrencyAmounts' }, sales_month: { $ref: '#/components/schemas/CurrencyAmounts' }, gross_profit_month: { type: string, example: '55.00' }, stock_value_usd: { type: string, example: '55.00' }, supplier_debt: { $ref: '#/components/schemas/CurrencyAmounts' }, pending_receipt_count: { type: integer }, out_of_stock_count: { type: integer }, new_orders_count: { type: integer } } }
+                      recent_sales: { type: array, items: { $ref: '#/components/schemas/Sale' } }
+                      top_products: { type: array, items: { $ref: '#/components/schemas/TopProduct' } }
+                      out_of_stock: { type: array, items: { $ref: '#/components/schemas/VariantShort' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /shop/reports/sales:
+    get:
+      tags: [F17 Reports]
+      summary: Sales per day (admin)
+      description: "Admin only. ?format=csv returns the rows as CSV (same columns; nested objects become their name or label, { SYP, USD } becomes \"SYP x | USD y\"; at most 5000 rows). Completed sales net of returns; total_usd uses each sale's own rate."
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date }, description: Gym day; default = first day of the month of to }
+        - { name: to, in: query, schema: { type: string, format: date }, description: Gym day; default = today }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv] }, description: 'csv → text/csv; charset=UTF-8 with BOM, the rows only' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: object, properties: { summary: { type: object, properties: { count: { type: integer }, revenue: { $ref: '#/components/schemas/CurrencyAmounts' } } }, rows: { type: array, items: { type: object, properties: { date: { type: string, format: date }, count: { type: integer }, total_usd: { type: string, example: '55.00' } } } } } }
+            text/csv: { schema: { type: string } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/reports/profit:
+    get:
+      tags: [F17 Reports]
+      summary: Gross profit (admin)
+      description: "Admin only. ?format=csv returns the rows as CSV (same columns; nested objects become their name or label, { SYP, USD } becomes \"SYP x | USD y\"; at most 5000 rows). Cost = the average cost kept on each sale line; pct_margin = profit ÷ revenue × 100 (0 without revenue)."
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date }, description: Gym day; default = first day of the month of to }
+        - { name: to, in: query, schema: { type: string, format: date }, description: Gym day; default = today }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv] }, description: 'csv → text/csv; charset=UTF-8 with BOM, the rows only' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: object, properties: { revenue_usd: { type: string, example: '55.00' }, cogs_usd: { type: string, example: '55.00' }, gross_profit_usd: { type: string, example: '55.00' }, pct_margin: { type: number }, rows: { type: array, items: { type: object, properties: { date: { type: string, format: date }, revenue_usd: { type: string, example: '55.00' }, gross_profit_usd: { type: string, example: '55.00' } } } } } }
+            text/csv: { schema: { type: string } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/reports/top-products:
+    get:
+      tags: [F17 Reports]
+      summary: Best sellers by quantity (admin)
+      description: "Admin only. ?format=csv returns the rows as CSV (same columns; nested objects become their name or label, { SYP, USD } becomes \"SYP x | USD y\"; at most 5000 rows)."
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date }, description: Gym day; default = first day of the month of to }
+        - { name: to, in: query, schema: { type: string, format: date }, description: Gym day; default = today }
+        - { name: limit, in: query, schema: { type: integer, minimum: 1, maximum: 100, default: 10 } }
+        - { name: format, in: query, schema: { type: string, enum: [json, csv] }, description: 'csv → text/csv; charset=UTF-8 with BOM, the rows only' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/TopProduct' } }
+            text/csv: { schema: { type: string } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/reports/stock-valuation:
+    get:
+      tags: [F17 Reports]
+      summary: Sellable stock at average cost (admin)
+      description: "Admin only. ?format=csv returns the rows as CSV (same columns; nested objects become their name or label, { SYP, USD } becomes \"SYP x | USD y\"; at most 5000 rows)."
+      parameters:
+        - { name: format, in: query, schema: { type: string, enum: [json, csv] }, description: 'csv → text/csv; charset=UTF-8 with BOM, the rows only' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: object, properties: { total_usd: { type: string, example: '55.00' }, rows: { type: array, items: { type: object, properties: { variant: { type: object, properties: { label: { type: string }, sku: { type: string } } }, qty_sellable: { type: integer }, avg_cost_usd: { type: string, example: '55.00' }, value_usd: { type: string, example: '55.00' } } } } } }
+            text/csv: { schema: { type: string } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/reports/suppliers:
+    get:
+      tags: [F17 Reports]
+      summary: Supplier totals per currency (admin)
+      description: "Admin only. ?format=csv returns the rows as CSV (same columns; nested objects become their name or label, { SYP, USD } becomes \"SYP x | USD y\"; at most 5000 rows). purchases_total = goods received; paid_total = debt settled; balance = what we owe (opening + received − paid)."
+      parameters:
+        - { name: format, in: query, schema: { type: string, enum: [json, csv] }, description: 'csv → text/csv; charset=UTF-8 with BOM, the rows only' }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { type: object, properties: { supplier: { type: object, properties: { id: { type: integer }, name: { type: string } } }, purchases_total: { $ref: '#/components/schemas/CurrencyAmounts' }, paid_total: { $ref: '#/components/schemas/CurrencyAmounts' }, balance: { $ref: '#/components/schemas/CurrencyAmounts' } } } }
+            text/csv: { schema: { type: string } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/verify:
+    get:
+      tags: [F17 Reports]
+      summary: Check stored stock against the movements (admin)
+      description: Compares every variant's balance per bucket (sellable, defective, reserved) with the sum of its movements. ok=false if anything differs.
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/StockVerification' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /shop/audit:
+    get:
+      tags: [F17 Reports]
+      summary: Audit trail (admin)
+      description: Sensitive operations (accounts and activation codes, subscriptions and payments, shop), newest first.
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/AuditEntry' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
 components:
   securitySchemes:
     bearer:
@@ -4704,6 +4969,40 @@ components:
         customer: { type: object, properties: { id: { type: integer }, name: { type: string }, phone: { type: string } } }
         cancel_reason: { type: string, nullable: true }
         sale_id: { type: integer, nullable: true, description: The sale made on delivery }
+
+    CurrencyAmounts:
+      type: object
+      description: One amount per currency
+      properties: { SYP: { type: string, example: '55.00' }, USD: { type: string, example: '55.00' } }
+
+    VariantShort:
+      type: object
+      properties: { id: { type: integer }, label: { type: string }, sku: { type: string }, price: { type: string, example: '55.00' }, price_currency: { type: string, enum: [SYP, USD] }, qty_sellable: { type: integer } }
+
+    TopProduct:
+      type: object
+      properties: { variant: { type: object, properties: { label: { type: string }, sku: { type: string } } }, qty: { type: integer }, revenue_usd: { type: string, example: '55.00' }, profit_usd: { type: string, example: '55.00' } }
+
+    StockVerification:
+      type: object
+      properties:
+        ok: { type: boolean }
+        checked: { type: integer, description: Variants checked }
+        mismatches:
+          type: array
+          items:
+            type: object
+            properties: { variant: { type: object, properties: { label: { type: string }, sku: { type: string } } }, bucket: { type: string, enum: [sellable, defective, reserved] }, balance: { type: integer }, movements_sum: { type: integer } }
+
+    AuditEntry:
+      type: object
+      properties:
+        id: { type: integer }
+        user: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string } } }
+        action: { type: string, example: shop.sale_created }
+        ref: { type: string, nullable: true }
+        detail: { type: object }
+        created_at: { type: string, format: date-time }
 
     ActivationCode:
       type: object
