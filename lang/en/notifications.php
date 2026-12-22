@@ -21,6 +21,13 @@ return [
     'subscription_expiring_3_days' => 'Your subscription ends in 3 days, on :date.',
     'subscription_expiring_last_day' => 'Today is the last day of your subscription.',
     'subscription_expiring_ended' => 'Your subscription ended yesterday. Renew it to keep training.',
+    'order_created_title' => 'New store order',
+    'order_created_body' => ':customer placed order :no for :total :currency.',
+    'order_status_title' => 'Order update',
+    'order_status_confirmed' => 'Your order :no is confirmed and its items are reserved.',
+    'order_status_ready' => 'Your order :no is ready.',
+    'order_status_delivered' => 'Your order :no was delivered. Thank you!',
+    'order_status_cancelled' => 'Your order :no was cancelled. Reason: :reason',
     'appointment_types' => [
         'personal_training' => 'personal training',
         'assessment' => 'assessment',

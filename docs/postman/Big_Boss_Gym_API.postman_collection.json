@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "8657226b-4ec3-4ba4-ab37-6fba69591040",
+    "_postman_id": "53027664-1db7-414a-9bfe-d5a59d9d59c8",
     "name": "Big Boss Gym API",
     "description": "Big Boss Gym backend, API v1 (backend spec v2).\n\n1. Set `base_url` (default `http://127.0.0.1:8000/api/v1` for `php artisan serve`).\n2. Run any **Login** request: the token is saved in `token` and used by every other request.\n3. Change `lang` to `en` for English error messages.\n\nEvery request sends `Accept: application/json` and `Accept-Language: {{lang}}` (collection pre-request script).\nErrors always look like `{ message, code, errors }`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -251,6 +251,34 @@
     },
     {
       "key": "stocktake_id",
+      "value": ""
+    },
+    {
+      "key": "customer_token",
+      "value": ""
+    },
+    {
+      "key": "address_id",
+      "value": ""
+    },
+    {
+      "key": "address2_id",
+      "value": ""
+    },
+    {
+      "key": "order_id",
+      "value": ""
+    },
+    {
+      "key": "order2_id",
+      "value": ""
+    },
+    {
+      "key": "order3_id",
+      "value": ""
+    },
+    {
+      "key": "order_sale_id",
       "value": ""
     }
   ],
@@ -9335,6 +9363,1199 @@
       ]
     },
     {
+      "name": "18 - Store & Orders (F14, F16)",
+      "description": "Customer store (F14) and order handling (F16). Browsing and the cart check are public. Orders and addresses belong to the signed-in user (any role). Admin endpoints are under /admin/orders. Placing an order only checks stock; confirming reserves it; delivering creates the sale. Run folder 17 first (it creates `variant_id` with stock), then this folder in order.",
+      "item": [
+        {
+          "name": "Store categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/store/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "store",
+                "categories"
+              ]
+            },
+            "description": "Role: guest. Active categories only, not paginated.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 1,\n      \"name\": \"Supplements\"\n    },\n    {\n      \"id\": 2,\n      \"name\": \"Gear\"\n    }\n  ]\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Store products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/store/products?q=&category_id=&in_stock=1&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "store",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "category_id",
+                  "value": ""
+                },
+                {
+                  "key": "in_stock",
+                  "value": "1"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Role: guest. Active products with at least one active variant. min_price / currency = the cheapest active variant. in_stock=1 keeps products that can be bought now.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 1,\n      \"name\": \"Whey Protein\",\n      \"description\": \"Fast-absorbing protein\",\n      \"image_url\": null,\n      \"category\": {\n        \"id\": 1,\n        \"name\": \"Supplements\"\n      },\n      \"active\": true,\n      \"min_price\": \"55.00\",\n      \"currency\": \"USD\",\n      \"in_stock\": true\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 1,\n    \"last_page\": 1\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Store product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/store/products/{{shop_product_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "store",
+                "products",
+                "{{shop_product_id}}"
+              ]
+            },
+            "description": "Role: guest. With its active variants. No cost or stock buckets; available_qty = sellable − reserved. Inactive → 404.",
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Whey Protein\",\n    \"description\": \"Fast-absorbing protein\",\n    \"image_url\": null,\n    \"category\": {\n      \"id\": 1,\n      \"name\": \"Supplements\"\n    },\n    \"active\": true,\n    \"min_price\": \"55.00\",\n    \"currency\": \"USD\",\n    \"in_stock\": true,\n    \"variants\": [\n      {\n        \"id\": 1,\n        \"product_id\": 1,\n        \"sku\": \"WHEY-2KG-CHOC\",\n        \"size\": null,\n        \"weight\": \"2 kg\",\n        \"flavor\": \"Chocolate\",\n        \"color\": null,\n        \"price\": \"55.00\",\n        \"price_currency\": \"USD\",\n        \"available_qty\": 8\n      }\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Validate cart",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/store/cart/validate",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "store",
+                "cart",
+                "validate"
+              ]
+            },
+            "description": "Role: guest or user. Prices are converted to `currency` with the shop's default rate. ok=false when qty < 1, qty > available_qty or the item is not on sale. total adds the ok lines only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"SYP\",\n  \"items\": [\n    {\n      \"variant_id\": \"{{variant_id}}\",\n      \"qty\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"lines\": [\n      {\n        \"variant\": {\n          \"id\": 1,\n          \"label\": \"Whey Protein — 2 kg / Chocolate\",\n          \"sku\": \"WHEY-2KG-CHOC\"\n        },\n        \"qty\": 1,\n        \"unit_price\": \"715000.00\",\n        \"available_qty\": 8,\n        \"ok\": true\n      }\n    ],\n    \"total\": \"715000.00\",\n    \"currency\": \"SYP\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Login - Customer (store)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/auth/login",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "auth",
+                "login"
+              ]
+            },
+            "description": "Saves the demo customer's token in `customer_token`; `token` keeps the admin.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"phone\": \"0933333333\",\n  \"password\": \"password1\",\n  \"device_name\": \"Postman\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "noauth"
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));",
+                  "pm.collectionVariables.set('customer_token', pm.response.json().data.token);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add address",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/addresses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "addresses"
+              ]
+            },
+            "description": "Role: any user. Sent as the demo customer (`customer_token`, saved by **Login - Customer (store)**). The first address becomes the default; is_default=true unmarks the others.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Home\",\n  \"city\": \"Damascus\",\n  \"address_line\": \"Mazzeh, Street 12\",\n  \"phone\": \"0933333333\",\n  \"is_default\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"label\": \"Home\",\n    \"city\": \"Damascus\",\n    \"address_line\": \"Mazzeh, Street 12\",\n    \"phone\": \"0933333333\",\n    \"is_default\": true\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('address_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update address",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/addresses/{{address_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "addresses",
+                "{{address_id}}"
+              ]
+            },
+            "description": "Role: any user (owner). Sent as the demo customer (`customer_token`, saved by **Login - Customer (store)**). Send every field.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Home\",\n  \"city\": \"Damascus\",\n  \"address_line\": \"Mazzeh, Street 14\",\n  \"phone\": \"0933333333\",\n  \"is_default\": true\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add second address",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/addresses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "addresses"
+              ]
+            },
+            "description": " Sent as the demo customer (`customer_token`, saved by **Login - Customer (store)**).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"label\": \"Work\",\n  \"city\": \"Damascus\",\n  \"address_line\": \"Abu Rummaneh\",\n  \"phone\": \"0933333333\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('address2_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List addresses",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/addresses",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "addresses"
+              ]
+            },
+            "description": "Role: any user. Sent as the demo customer (`customer_token`, saved by **Login - Customer (store)**). Default first. Not paginated.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete address",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/addresses/{{address2_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "addresses",
+                "{{address2_id}}"
+              ]
+            },
+            "description": "Role: any user (owner). Sent as the demo customer (`customer_token`, saved by **Login - Customer (store)**). Orders keep their own copy of the address.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place order (delivery)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "Role: any user. Sent as the demo customer (`customer_token`, saved by **Login - Customer (store)**). Idempotency-Key required. Prices, currency and rate are frozen. delivery needs an own address_id; payment_method is cod only. Not enough stock → 422 insufficient_stock. Notifies the admins (order_created).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"variant_id\": \"{{variant_id}}\",\n      \"qty\": 1\n    }\n  ],\n  \"currency\": \"SYP\",\n  \"delivery_method\": \"delivery\",\n  \"address_id\": \"{{address_id}}\",\n  \"payment_method\": \"cod\",\n  \"note\": \"Call before coming\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 3,\n    \"no\": \"ORD-000003\",\n    \"status\": \"pending\",\n    \"delivery_method\": \"delivery\",\n    \"payment_method\": \"cod\",\n    \"address\": {\n      \"label\": \"Home\",\n      \"city\": \"Damascus\",\n      \"address_line\": \"Mazzeh, Street 12\",\n      \"phone\": \"0933333333\"\n    },\n    \"currency\": \"SYP\",\n    \"rate\": \"13000.00\",\n    \"total\": \"715000.00\",\n    \"note\": \"Call before coming\",\n    \"lines\": [\n      {\n        \"id\": 5,\n        \"variant\": {\n          \"id\": 1,\n          \"label\": \"Whey Protein — 2 kg / Chocolate\",\n          \"sku\": \"WHEY-2KG-CHOC\",\n          \"image_url\": null\n        },\n        \"qty\": 1,\n        \"unit_price\": \"715000.00\",\n        \"line_total\": \"715000.00\"\n      }\n    ],\n    \"history\": [\n      {\n        \"status\": \"pending\",\n        \"note\": null,\n        \"created_at\": \"2026-12-23T10:00:00+03:00\"\n      }\n    ],\n    \"created_at\": \"2026-12-23T10:00:00+03:00\"\n  }\n}"
+            },
+            {
+              "name": "422 insufficient_stock",
+              "status": "",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"الكمية غير متوفرة في المخزون.\",\n  \"code\": \"insufficient_stock\",\n  \"errors\": {\n    \"items.0.qty\": [\n      \"Whey Protein — 2 kg / Chocolate: الكمية غير متوفرة في المخزون.\"\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('order_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place order (pickup)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": " Sent as the demo customer (`customer_token`, saved by **Login - Customer (store)**). address is null for pickup.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"variant_id\": \"{{variant_id}}\",\n      \"qty\": 1\n    }\n  ],\n  \"currency\": \"USD\",\n  \"delivery_method\": \"pickup\",\n  \"payment_method\": \"cod\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('order2_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Place order (to be cancelled by admin)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": " Sent as the demo customer (`customer_token`, saved by **Login - Customer (store)**).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"variant_id\": \"{{variant_id}}\",\n      \"qty\": 1\n    }\n  ],\n  \"currency\": \"USD\",\n  \"delivery_method\": \"pickup\",\n  \"payment_method\": \"cod\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('order3_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders?status=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Role: any user. Sent as the demo customer (`customer_token`, saved by **Login - Customer (store)**). Own orders only, newest first, without lines and history.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My order",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}"
+              ]
+            },
+            "description": "Role: owner. Sent as the demo customer (`customer_token`, saved by **Login - Customer (store)**). With lines and history. Someone else's order → 404.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Cancel my order",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order2_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order2_id}}",
+                "cancel"
+              ]
+            },
+            "description": "Role: owner. Sent as the demo customer (`customer_token`, saved by **Login - Customer (store)**). Only while pending, otherwise 409 conflict.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin - list orders",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/orders?status=&q=&from=&to=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "orders"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Role: admin only. q = order number or customer name. Without lines; with customer."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 3,\n      \"no\": \"ORD-000003\",\n      \"status\": \"pending\",\n      \"delivery_method\": \"delivery\",\n      \"payment_method\": \"cod\",\n      \"address\": {\n        \"label\": \"Home\",\n        \"city\": \"Damascus\",\n        \"address_line\": \"Mazzeh, Street 12\",\n        \"phone\": \"0933333333\"\n      },\n      \"currency\": \"SYP\",\n      \"rate\": \"13000.00\",\n      \"total\": \"715000.00\",\n      \"note\": \"Call before coming\",\n      \"created_at\": \"2026-12-23T10:00:00+03:00\",\n      \"customer\": {\n        \"id\": 4,\n        \"name\": \"Demo Customer\",\n        \"phone\": \"0933333333\"\n      },\n      \"cancel_reason\": null,\n      \"sale_id\": null\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 1,\n    \"last_page\": 1\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin - order",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/orders/{{order_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{order_id}}"
+              ]
+            },
+            "description": "Role: admin only. With lines, history, customer and sale_id."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 3,\n    \"no\": \"ORD-000003\",\n    \"status\": \"pending\",\n    \"delivery_method\": \"delivery\",\n    \"payment_method\": \"cod\",\n    \"address\": {\n      \"label\": \"Home\",\n      \"city\": \"Damascus\",\n      \"address_line\": \"Mazzeh, Street 12\",\n      \"phone\": \"0933333333\"\n    },\n    \"currency\": \"SYP\",\n    \"rate\": \"13000.00\",\n    \"total\": \"715000.00\",\n    \"note\": \"Call before coming\",\n    \"lines\": [\n      {\n        \"id\": 5,\n        \"variant\": {\n          \"id\": 1,\n          \"label\": \"Whey Protein — 2 kg / Chocolate\",\n          \"sku\": \"WHEY-2KG-CHOC\",\n          \"image_url\": null\n        },\n        \"qty\": 1,\n        \"unit_price\": \"715000.00\",\n        \"line_total\": \"715000.00\"\n      }\n    ],\n    \"history\": [\n      {\n        \"status\": \"pending\",\n        \"note\": null,\n        \"created_at\": \"2026-12-23T10:00:00+03:00\"\n      }\n    ],\n    \"created_at\": \"2026-12-23T10:00:00+03:00\",\n    \"customer\": {\n      \"id\": 4,\n      \"name\": \"Demo Customer\",\n      \"phone\": \"0933333333\"\n    },\n    \"cancel_reason\": null,\n    \"sale_id\": null\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin - confirm",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/orders/{{order_id}}/confirm",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{order_id}}",
+                "confirm"
+              ]
+            },
+            "description": "Role: admin only. pending → confirmed. Reserves every line (order_reserve movements). Not enough stock → 422 insufficient_stock and nothing changes."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 3,\n    \"no\": \"ORD-000003\",\n    \"status\": \"confirmed\",\n    \"delivery_method\": \"delivery\",\n    \"payment_method\": \"cod\",\n    \"address\": {\n      \"label\": \"Home\",\n      \"city\": \"Damascus\",\n      \"address_line\": \"Mazzeh, Street 12\",\n      \"phone\": \"0933333333\"\n    },\n    \"currency\": \"SYP\",\n    \"rate\": \"13000.00\",\n    \"total\": \"715000.00\",\n    \"note\": \"Call before coming\",\n    \"lines\": [\n      {\n        \"id\": 5,\n        \"variant\": {\n          \"id\": 1,\n          \"label\": \"Whey Protein — 2 kg / Chocolate\",\n          \"sku\": \"WHEY-2KG-CHOC\",\n          \"image_url\": null\n        },\n        \"qty\": 1,\n        \"unit_price\": \"715000.00\",\n        \"line_total\": \"715000.00\"\n      }\n    ],\n    \"history\": [\n      {\n        \"status\": \"pending\",\n        \"note\": null,\n        \"created_at\": \"2026-12-23T10:00:00+03:00\"\n      }\n    ],\n    \"created_at\": \"2026-12-23T10:00:00+03:00\",\n    \"customer\": {\n      \"id\": 4,\n      \"name\": \"Demo Customer\",\n      \"phone\": \"0933333333\"\n    },\n    \"cancel_reason\": null,\n    \"sale_id\": null\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin - ready",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/orders/{{order_id}}/ready",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{order_id}}",
+                "ready"
+              ]
+            },
+            "description": "Role: admin only. confirmed → ready."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin - deliver",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/orders/{{order_id}}/deliver",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{order_id}}",
+                "deliver"
+              ]
+            },
+            "description": "Role: admin only. ready → delivered. Idempotency-Key required. Releases the reservation and creates the sale in the order's currency, rate and prices; method = how the customer paid (cash | card | transfer). The same key again returns the same order, no second sale.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 3,\n    \"no\": \"ORD-000003\",\n    \"status\": \"delivered\",\n    \"delivery_method\": \"delivery\",\n    \"payment_method\": \"cod\",\n    \"address\": {\n      \"label\": \"Home\",\n      \"city\": \"Damascus\",\n      \"address_line\": \"Mazzeh, Street 12\",\n      \"phone\": \"0933333333\"\n    },\n    \"currency\": \"SYP\",\n    \"rate\": \"13000.00\",\n    \"total\": \"715000.00\",\n    \"note\": \"Call before coming\",\n    \"lines\": [\n      {\n        \"id\": 5,\n        \"variant\": {\n          \"id\": 1,\n          \"label\": \"Whey Protein — 2 kg / Chocolate\",\n          \"sku\": \"WHEY-2KG-CHOC\",\n          \"image_url\": null\n        },\n        \"qty\": 1,\n        \"unit_price\": \"715000.00\",\n        \"line_total\": \"715000.00\"\n      }\n    ],\n    \"history\": [\n      {\n        \"status\": \"pending\",\n        \"note\": null,\n        \"created_at\": \"2026-12-23T10:00:00+03:00\"\n      }\n    ],\n    \"created_at\": \"2026-12-23T10:00:00+03:00\",\n    \"customer\": {\n      \"id\": 4,\n      \"name\": \"Demo Customer\",\n      \"phone\": \"0933333333\"\n    },\n    \"cancel_reason\": null,\n    \"sale_id\": 12\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('order_sale_id', pm.response.json().data.sale_id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin - sale of the order",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/sales/{{order_sale_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "sales",
+                "{{order_sale_id}}"
+              ]
+            },
+            "description": "Role: admin only. The invoice made on delivery (order_id is set)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin - confirm (to cancel)",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/orders/{{order3_id}}/confirm",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{order3_id}}",
+                "confirm"
+              ]
+            },
+            "description": "Role: admin only."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Admin - cancel",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/admin/orders/{{order3_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{order3_id}}",
+                "cancel"
+              ]
+            },
+            "description": "Role: admin only. From pending, confirmed or ready. reason ≥ 3 characters (422 reason_required). Releases the reservation.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Customer unreachable\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 3,\n    \"no\": \"ORD-000003\",\n    \"status\": \"cancelled\",\n    \"delivery_method\": \"delivery\",\n    \"payment_method\": \"cod\",\n    \"address\": {\n      \"label\": \"Home\",\n      \"city\": \"Damascus\",\n      \"address_line\": \"Mazzeh, Street 12\",\n      \"phone\": \"0933333333\"\n    },\n    \"currency\": \"SYP\",\n    \"rate\": \"13000.00\",\n    \"total\": \"715000.00\",\n    \"note\": \"Call before coming\",\n    \"lines\": [\n      {\n        \"id\": 5,\n        \"variant\": {\n          \"id\": 1,\n          \"label\": \"Whey Protein — 2 kg / Chocolate\",\n          \"sku\": \"WHEY-2KG-CHOC\",\n          \"image_url\": null\n        },\n        \"qty\": 1,\n        \"unit_price\": \"715000.00\",\n        \"line_total\": \"715000.00\"\n      }\n    ],\n    \"history\": [\n      {\n        \"status\": \"pending\",\n        \"note\": null,\n        \"created_at\": \"2026-12-23T10:00:00+03:00\"\n      }\n    ],\n    \"created_at\": \"2026-12-23T10:00:00+03:00\",\n    \"customer\": {\n      \"id\": 4,\n      \"name\": \"Demo Customer\",\n      \"phone\": \"0933333333\"\n    },\n    \"cancel_reason\": \"Customer unreachable\",\n    \"sale_id\": null\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "99 - Error scenarios",
       "description": "Requests that must fail, to check the unified error body { message, code, errors }.",
       "item": [
@@ -10169,6 +11390,211 @@
                   "pm.test('Status is 409', () => pm.response.to.have.status(409));",
                   "const res = pm.response.json();",
                   "pm.test('code = document_voided', () => pm.expect(res.code).to.eql('document_voided'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409 - customer cancels a delivered order",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/orders/{{order_id}}/cancel",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders",
+                "{{order_id}}",
+                "cancel"
+              ]
+            },
+            "description": "",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = conflict', () => pm.expect(res.code).to.eql('conflict'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409 - deliver a cancelled order",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/admin/orders/{{order3_id}}/deliver",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "admin",
+                "orders",
+                "{{order3_id}}",
+                "deliver"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = conflict', () => pm.expect(res.code).to.eql('conflict'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "422 - order more than in stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"variant_id\": \"{{variant_id}}\",\n      \"qty\": 99999\n    }\n  ],\n  \"currency\": \"USD\",\n  \"delivery_method\": \"pickup\",\n  \"payment_method\": \"cod\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = insufficient_stock', () => pm.expect(res.code).to.eql('insufficient_stock'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "422 - delivery without an address",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/orders",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "orders"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"items\": [\n    {\n      \"variant_id\": \"{{variant_id}}\",\n      \"qty\": 1\n    }\n  ],\n  \"currency\": \"USD\",\n  \"delivery_method\": \"delivery\",\n  \"payment_method\": \"cod\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{customer_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = validation_failed', () => pm.expect(res.code).to.eql('validation_failed'));",
                   "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
                 ]
               }

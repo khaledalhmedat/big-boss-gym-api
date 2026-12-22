@@ -21,6 +21,13 @@ return [
     'subscription_expiring_3_days' => 'ينتهي اشتراكك بعد 3 أيام، في :date.',
     'subscription_expiring_last_day' => 'اليوم آخر يوم في اشتراكك.',
     'subscription_expiring_ended' => 'انتهى اشتراكك أمس. جدّده لتتابع تدريبك.',
+    'order_created_title' => 'طلب جديد من المتجر',
+    'order_created_body' => ':customer أرسل الطلب :no بقيمة :total :currency.',
+    'order_status_title' => 'تحديث طلبك',
+    'order_status_confirmed' => 'تم اعتماد طلبك :no وحجز منتجاته.',
+    'order_status_ready' => 'طلبك :no جاهز.',
+    'order_status_delivered' => 'تم تسليم طلبك :no. شكراً لك!',
+    'order_status_cancelled' => 'أُلغي طلبك :no. السبب: :reason',
     'appointment_types' => [
         'personal_training' => 'تدريب شخصي',
         'assessment' => 'تقييم',

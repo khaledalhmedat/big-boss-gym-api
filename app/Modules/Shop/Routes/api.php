@@ -1,9 +1,13 @@
 <?php
 
+use App\Modules\Shop\Http\Controllers\AddressController;
+use App\Modules\Shop\Http\Controllers\AdminOrderController;
 use App\Modules\Shop\Http\Controllers\CatalogController;
 use App\Modules\Shop\Http\Controllers\InventoryController;
+use App\Modules\Shop\Http\Controllers\OrderController;
 use App\Modules\Shop\Http\Controllers\PurchasingController;
 use App\Modules\Shop\Http\Controllers\SaleController;
+use App\Modules\Shop\Http\Controllers\StoreController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -71,4 +75,43 @@ Route::middleware(['auth:sanctum', 'active', 'role:admin'])->prefix('shop')->nam
     Route::post('sales/{sale}/void', [SaleController::class, 'void'])->whereNumber('sale')->name('sales.void');
     Route::post('sales/{sale}/returns', [SaleController::class, 'storeReturn'])->whereNumber('sale')->middleware('idempotent')->name('sales.returns.store');
     Route::get('returns', [SaleController::class, 'returns'])->name('returns.index');
+});
+
+/*
+| F14 — the customer store. Browsing and checking a cart are public (G);
+| orders and addresses belong to the signed-in user (U, any role).
+*/
+
+Route::prefix('store')->name('store.')->group(function () {
+    Route::get('categories', [StoreController::class, 'categories'])->name('categories');
+    Route::get('products', [StoreController::class, 'products'])->name('products.index');
+    Route::get('products/{product}', [StoreController::class, 'product'])->whereNumber('product')->name('products.show');
+    Route::post('cart/validate', [StoreController::class, 'validateCart'])->name('cart.validate');
+});
+
+Route::middleware(['auth:sanctum', 'active'])->group(function () {
+    Route::get('orders', [OrderController::class, 'index'])->name('orders.index');
+    Route::post('orders', [OrderController::class, 'store'])->middleware('idempotent')->name('orders.store');
+    Route::get('orders/{order}', [OrderController::class, 'show'])->whereNumber('order')->name('orders.show');
+    Route::post('orders/{order}/cancel', [OrderController::class, 'cancel'])->whereNumber('order')->name('orders.cancel');
+
+    Route::get('addresses', [AddressController::class, 'index'])->name('addresses.index');
+    Route::post('addresses', [AddressController::class, 'store'])->name('addresses.store');
+    Route::put('addresses/{address}', [AddressController::class, 'update'])->whereNumber('address')->name('addresses.update');
+    Route::delete('addresses/{address}', [AddressController::class, 'destroy'])->whereNumber('address')->name('addresses.destroy');
+});
+
+/*
+| F16 — the admin processes store orders. Delivering creates the sale, so it needs an Idempotency-Key.
+*/
+
+Route::middleware(['auth:sanctum', 'active', 'role:admin'])->prefix('admin/orders')->name('admin.orders.')->group(function () {
+    Route::get('/', [AdminOrderController::class, 'index'])->name('index');
+    Route::prefix('{order}')->whereNumber('order')->group(function () {
+        Route::get('/', [AdminOrderController::class, 'show'])->name('show');
+        Route::post('confirm', [AdminOrderController::class, 'confirm'])->name('confirm');
+        Route::post('ready', [AdminOrderController::class, 'ready'])->name('ready');
+        Route::post('deliver', [AdminOrderController::class, 'deliver'])->middleware('idempotent')->name('deliver');
+        Route::post('cancel', [AdminOrderController::class, 'cancel'])->name('cancel');
+    });
 });

@@ -15,7 +15,7 @@ info:
     - Money-moving endpoints require an `Idempotency-Key` header (replayed responses carry `Idempotent-Replayed: true`).
     - Auth endpoints are rate limited per IP; exceeding it → 429 `too_many_requests` with `Retry-After`.
 
-    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**, **F04 — subscriptions & payments**, **F05 — attendance**, **F06 — appointments**, **F18 — tasks**, **F07 — measurements & photos**, **F08 — exercises & programs**, **F09 — workouts**, **F10 — nutrition**, **F11 — program requests**, **F12 — notifications**, **F13 — player app (/me)**, **F15 — internal shop**.
+    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**, **F04 — subscriptions & payments**, **F05 — attendance**, **F06 — appointments**, **F18 — tasks**, **F07 — measurements & photos**, **F08 — exercises & programs**, **F09 — workouts**, **F10 — nutrition**, **F11 — program requests**, **F12 — notifications**, **F13 — player app (/me)**, **F15 — internal shop**, **F14 — customer store**, **F16 — order handling**.
     Follows the backend spec **v2**.
 servers:
   - url: /api/v1
@@ -37,6 +37,8 @@ tags:
   - name: F12 Notifications
   - name: F13 Player app
   - name: F15 Shop
+  - name: F14 Store
+  - name: F16 Orders (admin)
 
 paths:
   /auth/login:
@@ -3616,6 +3618,351 @@ paths:
         '403': { $ref: '#/components/responses/Forbidden' }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
+  /store/categories:
+    get:
+      tags: [F14 Store]
+      security: []
+      summary: Active categories (guest)
+      responses:
+        '200':
+          description: List (not paginated)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/StoreCategory' } }
+
+  /store/products:
+    get:
+      tags: [F14 Store]
+      security: []
+      summary: Active products (guest)
+      description: Active products in active categories with at least one active variant. min_price / currency = the cheapest active variant; in_stock = an active variant has available_qty > 0.
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: category_id, in: query, schema: { type: integer } }
+        - { name: in_stock, in: query, schema: { type: integer, enum: [0, 1], description: 1 = only products that can be bought now } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/StoreProduct' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+
+  /store/products/{product}:
+    parameters:
+      - { name: product, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F14 Store]
+      security: []
+      summary: Product with its active variants (guest)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/StoreProductDetail' } } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /store/cart/validate:
+    post:
+      tags: [F14 Store]
+      security: []
+      summary: Price and check a cart (guest or user)
+      description: unit_price = the variant price converted to currency with the shop default_rate (2 decimals). ok=false when qty < 1, qty > available_qty or the item is not on sale; total adds the ok lines only.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currency, items]
+              properties:
+                currency: { type: string, enum: [SYP, USD] }
+                items: { type: array, items: { type: object, required: [variant_id, qty], properties: { variant_id: { type: integer }, qty: { type: integer } } } }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Cart' } } } } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /orders:
+    get:
+      tags: [F14 Store]
+      summary: My orders (any signed-in user)
+      description: Own orders only, newest first, without lines and history.
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, confirmed, ready, delivered, cancelled] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Order' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    post:
+      tags: [F14 Store]
+      summary: Place an order (any signed-in user)
+      description: Only checks stock (422 insufficient_stock); nothing is reserved until the admin confirms. Prices, currency and rate are frozen. delivery needs one of the user's own addresses; payment_method is cod only. Notifies the admins (order_created).
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string }, description: 'Same key + same body → the original response, nothing done twice.' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [items, currency, delivery_method, payment_method]
+              properties:
+                items: { type: array, items: { type: object, required: [variant_id, qty], properties: { variant_id: { type: integer }, qty: { type: integer } } } }
+                currency: { type: string, enum: [SYP, USD] }
+                delivery_method: { type: string, enum: [pickup, delivery] }
+                address_id: { type: integer, description: Required for delivery; must belong to the user }
+                payment_method: { type: string, enum: [cod] }
+                note: { type: string, nullable: true }
+      responses:
+        '201':
+          description: Created (status pending, with lines and history)
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Order' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { description: 'validation_failed / insufficient_stock / idempotency_key_required', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /orders/{order}:
+    parameters:
+      - { name: order, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F14 Store]
+      summary: My order with lines and history (owner)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Order' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /orders/{order}/cancel:
+    parameters:
+      - { name: order, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F14 Store]
+      summary: Cancel my order (owner, pending only)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Order' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'conflict — not pending', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /addresses:
+    get:
+      tags: [F14 Store]
+      summary: My addresses (default first, not paginated)
+      responses:
+        '200':
+          description: List (not paginated)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Address' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+    post:
+      tags: [F14 Store]
+      summary: Add an address
+      description: The first address becomes the default; is_default=true unmarks the others.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [city, address_line, phone]
+              properties:
+                label: { type: string, nullable: true }
+                city: { type: string }
+                address_line: { type: string }
+                phone: { type: string }
+                is_default: { type: boolean }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Address' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /addresses/{address}:
+    parameters:
+      - { name: address, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [F14 Store]
+      summary: Update an address (owner, every field)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [city, address_line, phone]
+              properties:
+                label: { type: string, nullable: true }
+                city: { type: string }
+                address_line: { type: string }
+                phone: { type: string }
+                is_default: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Address' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      tags: [F14 Store]
+      summary: Delete an address (owner)
+      description: Orders keep their own copy. Deleting the default makes the newest remaining address the default.
+      responses:
+        '204': { description: Deleted }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/orders:
+    get:
+      tags: [F16 Orders (admin)]
+      summary: Orders queue (admin)
+      description: q = order number or customer name; from / to = creation day. Without lines; with customer.
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [pending, confirmed, ready, delivered, cancelled] } }
+        - { name: q, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/AdminOrder' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /admin/orders/{order}:
+    parameters:
+      - { name: order, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F16 Orders (admin)]
+      summary: Order with lines, history, customer and sale_id (admin)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/AdminOrder' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /admin/orders/{order}/confirm:
+    parameters:
+      - { name: order, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F16 Orders (admin)]
+      summary: pending → confirmed; reserves every line (admin)
+      description: Reserves with order_reserve movements. Any line with qty > sellable − reserved → 422 insufficient_stock and nothing changes.
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/AdminOrder' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'conflict — not pending', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: 'insufficient_stock', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /admin/orders/{order}/ready:
+    parameters:
+      - { name: order, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F16 Orders (admin)]
+      summary: confirmed → ready (admin)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/AdminOrder' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'conflict — not confirmed', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /admin/orders/{order}/deliver:
+    parameters:
+      - { name: order, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F16 Orders (admin)]
+      summary: ready → delivered; creates the sale (admin)
+      description: Releases the reservation and creates a sale (order_id set) in the order's currency, rate and prices; method = how the customer actually paid. The same Idempotency-Key returns the same order without a second sale. Open the invoice with GET /shop/sales/{sale_id}.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string }, description: 'Same key + same body → the original response, nothing done twice.' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [method]
+              properties:
+                method: { type: string, enum: [cash, card, transfer] }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/AdminOrder' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'conflict — not ready', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /admin/orders/{order}/cancel:
+    parameters:
+      - { name: order, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F16 Orders (admin)]
+      summary: Cancel from pending, confirmed or ready (admin)
+      description: Releases the reservation if any. reason ≥ 3 characters (422 reason_required).
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3 }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/AdminOrder' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: 'conflict — delivered or cancelled', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: 'reason_required', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
 components:
   securitySchemes:
     bearer:
@@ -4226,6 +4573,137 @@ components:
         refund_total: { type: string, description: 'Σ qty × unit_price in the sale currency' }
         created_at: { type: string, format: date-time }
         lines: { type: array, items: { type: object, properties: { variant: { type: object, properties: { id: { type: integer }, label: { type: string }, sku: { type: string } } }, qty: { type: integer }, condition: { type: string, enum: [resaleable, defective] } } } }
+
+    StoreCategory:
+      type: object
+      properties: { id: { type: integer }, name: { type: string } }
+
+    StoreProduct:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        image_url: { type: string, nullable: true }
+        category: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        active: { type: boolean }
+        min_price: { type: string, nullable: true, example: '55.00' }
+        currency: { type: string, nullable: true, enum: [SYP, USD] }
+        in_stock: { type: boolean }
+
+    StoreProductDetail:
+      allOf:
+        - $ref: '#/components/schemas/StoreProduct'
+        - type: object
+          properties:
+            variants: { type: array, items: { $ref: '#/components/schemas/StoreVariant' } }
+
+    StoreVariant:
+      type: object
+      description: No cost and no stock buckets; available_qty = max(0, qty_sellable − qty_reserved)
+      properties:
+        id: { type: integer }
+        product_id: { type: integer }
+        sku: { type: string }
+        size: { type: string, nullable: true }
+        weight: { type: string, nullable: true }
+        flavor: { type: string, nullable: true }
+        color: { type: string, nullable: true }
+        price: { type: string, example: '55.00' }
+        price_currency: { type: string, enum: [SYP, USD] }
+        available_qty: { type: integer }
+
+    Cart:
+      type: object
+      properties:
+        lines:
+          type: array
+          items:
+            type: object
+            properties: { variant: { type: object, properties: { id: { type: integer }, label: { type: string }, sku: { type: string } } }, qty: { type: integer }, unit_price: { type: string, example: '55.00' }, available_qty: { type: integer }, ok: { type: boolean } }
+        total: { type: string, example: '55.00' }
+        currency: { type: string, enum: [SYP, USD] }
+
+    Address:
+      type: object
+      properties:
+        id: { type: integer }
+        label: { type: string, nullable: true }
+        city: { type: string }
+        address_line: { type: string }
+        phone: { type: string }
+        is_default: { type: boolean }
+
+    Order:
+      type: object
+      properties:
+        id: { type: integer }
+        no: { type: string, example: ORD-000003 }
+        status: { type: string, enum: [pending, confirmed, ready, delivered, cancelled] }
+        delivery_method: { type: string, enum: [pickup, delivery] }
+        payment_method: { type: string, enum: [cod] }
+        address:
+          type: object
+          nullable: true
+          description: Snapshot taken at checkout; null for pickup
+          properties: { label: { type: string, nullable: true }, city: { type: string }, address_line: { type: string }, phone: { type: string } }
+        currency: { type: string, enum: [SYP, USD] }
+        rate: { type: string, example: '13000.00', description: 'SYP per 1 USD; defaults to the shop default_rate' }
+        total: { type: string, example: '55.00' }
+        note: { type: string, nullable: true }
+        lines:
+          type: array
+          description: On the single-order endpoints
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              variant: { type: object, properties: { id: { type: integer }, label: { type: string }, sku: { type: string }, image_url: { type: string, nullable: true } } }
+              qty: { type: integer }
+              unit_price: { type: string, example: '55.00' }
+              line_total: { type: string, example: '55.00' }
+        history:
+          type: array
+          description: On the single-order endpoints
+          items: { type: object, properties: { status: { type: string }, note: { type: string, nullable: true }, created_at: { type: string, format: date-time } } }
+        created_at: { type: string, format: date-time }
+
+    AdminOrder:
+      type: object
+      properties:
+        id: { type: integer }
+        no: { type: string, example: ORD-000003 }
+        status: { type: string, enum: [pending, confirmed, ready, delivered, cancelled] }
+        delivery_method: { type: string, enum: [pickup, delivery] }
+        payment_method: { type: string, enum: [cod] }
+        address:
+          type: object
+          nullable: true
+          description: Snapshot taken at checkout; null for pickup
+          properties: { label: { type: string, nullable: true }, city: { type: string }, address_line: { type: string }, phone: { type: string } }
+        currency: { type: string, enum: [SYP, USD] }
+        rate: { type: string, example: '13000.00', description: 'SYP per 1 USD; defaults to the shop default_rate' }
+        total: { type: string, example: '55.00' }
+        note: { type: string, nullable: true }
+        lines:
+          type: array
+          description: On the single-order endpoints
+          items:
+            type: object
+            properties:
+              id: { type: integer }
+              variant: { type: object, properties: { id: { type: integer }, label: { type: string }, sku: { type: string }, image_url: { type: string, nullable: true } } }
+              qty: { type: integer }
+              unit_price: { type: string, example: '55.00' }
+              line_total: { type: string, example: '55.00' }
+        history:
+          type: array
+          description: On the single-order endpoints
+          items: { type: object, properties: { status: { type: string }, note: { type: string, nullable: true }, created_at: { type: string, format: date-time } } }
+        created_at: { type: string, format: date-time }
+        customer: { type: object, properties: { id: { type: integer }, name: { type: string }, phone: { type: string } } }
+        cancel_reason: { type: string, nullable: true }
+        sale_id: { type: integer, nullable: true, description: The sale made on delivery }
 
     ActivationCode:
       type: object

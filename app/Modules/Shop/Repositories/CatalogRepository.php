@@ -102,6 +102,52 @@ class CatalogRepository
             ->get();
     }
 
+    // ---- Customer store (F14): active items only ------------------------------
+
+    public function storeCategories(): Collection
+    {
+        return Category::query()->where('active', true)->orderBy('name')->get(['id', 'name']);
+    }
+
+    /**
+     * Active products in active categories that have at least one active variant.
+     *
+     * @param  array{q?: ?string, category_id?: ?int, in_stock?: ?string}  $filters
+     */
+    public function storeProducts(array $filters, int $perPage, int $page): LengthAwarePaginator
+    {
+        return $this->storeQuery()
+            ->when($filters['q'] ?? null, fn (Builder $q, string $search) => $q->where('name', 'like', "%{$search}%"))
+            ->when($filters['category_id'] ?? null, fn (Builder $q, $id) => $q->where('category_id', $id))
+            ->when(! empty($filters['in_stock']), fn (Builder $q) => $q->whereHas('variants', fn (Builder $v) => $v
+                ->where('active', true)
+                ->whereColumn('qty_sellable', '>', 'qty_reserved')))
+            ->orderBy('name')
+            ->paginate(perPage: $perPage, page: $page);
+    }
+
+    public function findStoreProductOrFail(int $id): Product
+    {
+        return $this->storeQuery()->findOrFail($id);
+    }
+
+    private function storeQuery(): Builder
+    {
+        $activeVariants = fn ($q) => $q->where('active', true);
+
+        return Product::query()
+            ->with(['category:id,name', 'variants' => $activeVariants, 'variants.product:id,name'])
+            ->where('active', true)
+            ->whereHas('category', fn (Builder $c) => $c->where('active', true))
+            ->whereHas('variants', $activeVariants);
+    }
+
+    /** @param  list<int>  $ids */
+    public function variantsForStore(array $ids): \Illuminate\Support\Collection
+    {
+        return Variant::query()->with('product:id,name,active,category_id', 'product.category:id,active')->whereIn('id', $ids)->get()->keyBy('id');
+    }
+
     public function findByBarcodeOrSku(string $code): ?Variant
     {
         return Variant::query()
