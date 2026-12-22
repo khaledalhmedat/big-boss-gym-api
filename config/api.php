@@ -46,4 +46,9 @@ return [
         'locale' => env('NOTIFICATIONS_LOCALE', 'ar'),
     ],
 
+    'shop' => [
+        // A variant is "low stock" when qty_sellable is at or below this.
+        'low_stock_threshold' => (int) env('SHOP_LOW_STOCK_THRESHOLD', 3),
+    ],
+
 ];

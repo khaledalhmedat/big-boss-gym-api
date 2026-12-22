@@ -15,7 +15,7 @@ info:
     - Money-moving endpoints require an `Idempotency-Key` header (replayed responses carry `Idempotent-Replayed: true`).
     - Auth endpoints are rate limited per IP; exceeding it → 429 `too_many_requests` with `Retry-After`.
 
-    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**, **F04 — subscriptions & payments**, **F05 — attendance**, **F06 — appointments**, **F18 — tasks**, **F07 — measurements & photos**, **F08 — exercises & programs**, **F09 — workouts**, **F10 — nutrition**, **F11 — program requests**, **F12 — notifications**, **F13 — player app (/me)**.
+    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**, **F04 — subscriptions & payments**, **F05 — attendance**, **F06 — appointments**, **F18 — tasks**, **F07 — measurements & photos**, **F08 — exercises & programs**, **F09 — workouts**, **F10 — nutrition**, **F11 — program requests**, **F12 — notifications**, **F13 — player app (/me)**, **F15 — internal shop**.
     Follows the backend spec **v2**.
 servers:
   - url: /api/v1
@@ -36,6 +36,7 @@ tags:
   - name: F11 Program requests
   - name: F12 Notifications
   - name: F13 Player app
+  - name: F15 Shop
 
 paths:
   /auth/login:
@@ -2617,6 +2618,1004 @@ paths:
         '403': { description: '`forbidden` — not a player', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '422': { $ref: '#/components/responses/ValidationFailed' }
 
+  /shop/settings:
+    get:
+      tags: [F15 Shop]
+      summary: Shop name and default exchange rate (admin)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { shop_name: { type: string }, default_rate: { type: string, example: '13000.00', description: 'SYP per 1 USD; defaults to the shop default_rate' } } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    put:
+      tags: [F15 Shop]
+      summary: Change them (admin). default_rate > 0.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [shop_name, default_rate]
+              properties:
+                shop_name: { type: string }
+                default_rate: { type: string, example: '13000.00', description: 'SYP per 1 USD; defaults to the shop default_rate' }
+      responses:
+        '200': { description: The new settings }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/categories:
+    get:
+      tags: [F15 Shop]
+      summary: All categories (admin). Not paginated.
+      responses:
+        '200':
+          description: List (not paginated)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/ShopCategory' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [F15 Shop]
+      summary: Add a category (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                active: { type: boolean }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ShopCategory' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/categories/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [F15 Shop]
+      summary: Change a category (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                active: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ShopCategory' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/products:
+    get:
+      tags: [F15 Shop]
+      summary: Products (admin)
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: category_id, in: query, schema: { type: integer } }
+        - { name: active, in: query, schema: { type: integer, enum: [0, 1] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/ShopProduct' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [F15 Shop]
+      summary: Add a product (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [category_id, name]
+              properties:
+                category_id: { type: integer }
+                name: { type: string }
+                description: { type: string, nullable: true }
+                active: { type: boolean }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ShopProductDetail' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/products/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F15 Shop]
+      summary: A product with all its variants, admin fields (admin)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ShopProductDetail' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+    put:
+      tags: [F15 Shop]
+      summary: Change a product (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [category_id, name]
+              properties:
+                category_id: { type: integer }
+                name: { type: string }
+                description: { type: string, nullable: true }
+                active: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ShopProductDetail' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/products/{id}/image:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F15 Shop]
+      summary: Upload the product image (admin). multipart, jpg/png/webp up to 5 MB.
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              required: [image]
+              properties:
+                image: { type: string, format: binary }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ShopProductDetail' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/products/{id}/variants:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F15 Shop]
+      summary: Add a variant (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sku, price, price_currency]
+              properties:
+                sku: { type: string, description: Unique (case-insensitive), else 422 duplicate_sku }
+                barcodes: { type: array, items: { type: string } }
+                size: { type: string, nullable: true }
+                weight: { type: string, nullable: true }
+                flavor: { type: string, nullable: true }
+                color: { type: string, nullable: true }
+                price: { type: string, example: '55.00' }
+                price_currency: { type: string, enum: [SYP, USD] }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ShopVariant' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { description: '`duplicate_sku` or `validation_failed`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /shop/variants/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [F15 Shop]
+      summary: Change a variant (admin). Stock is never set here.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [sku, price, price_currency]
+              properties:
+                sku: { type: string, description: Unique (case-insensitive), else 422 duplicate_sku }
+                barcodes: { type: array, items: { type: string } }
+                size: { type: string, nullable: true }
+                weight: { type: string, nullable: true }
+                flavor: { type: string, nullable: true }
+                color: { type: string, nullable: true }
+                price: { type: string, example: '55.00' }
+                price_currency: { type: string, enum: [SYP, USD] }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ShopVariant' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { description: '`duplicate_sku` or `validation_failed`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /shop/variants/{id}/active:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [F15 Shop]
+      summary: Activate / deactivate a variant (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [active]
+              properties:
+                active: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ShopVariant' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/variants/search:
+    get:
+      tags: [F15 Shop]
+      summary: Find variants by product name or SKU (admin). Not paginated.
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: limit, in: query, schema: { type: integer, maximum: 50, default: 20 } }
+      responses:
+        '200':
+          description: List (not paginated)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/ShopVariantShort' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/variants/by-barcode/{code}:
+    parameters:
+      - { name: code, in: path, required: true, schema: { type: string } }
+    get:
+      tags: [F15 Shop]
+      summary: The variant with this barcode (or SKU), or 404 (admin)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/ShopVariantShort' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /shop/inventory:
+    get:
+      tags: [F15 Shop]
+      summary: Variants with balances; totals.value_usd = Σ (sellable + defective) × avg_cost_usd (admin)
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: category_id, in: query, schema: { type: integer } }
+        - { name: low_stock, in: query, schema: { type: integer, enum: [0, 1], description: qty_sellable ≤ 3 } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/ShopVariant' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+                  totals: { type: object, properties: { value_usd: { type: string } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/inventory/defective:
+    get:
+      tags: [F15 Shop]
+      summary: Variants with defective stock (admin)
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/ShopVariant' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /shop/inventory/write-off:
+    post:
+      tags: [F15 Shop]
+      summary: Write off defective units for good (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [variant_id, qty, reason]
+              properties:
+                variant_id: { type: integer }
+                qty: { type: integer, minimum: 1 }
+                reason: { type: string, minLength: 3 }
+      responses:
+        '201':
+          description: The defective_writeoff movement
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/StockMovement' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: '`insufficient_stock` (more than the defective stock), `reason_required` or `validation_failed`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /shop/movements:
+    get:
+      tags: [F15 Shop]
+      summary: The stock ledger, newest first (admin)
+      parameters:
+        - { name: variant_id, in: query, schema: { type: integer } }
+        - { name: type, in: query, schema: { type: string } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/StockMovement' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/stocktakes:
+    get:
+      tags: [F15 Shop]
+      summary: Stocktakes without lines (admin)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [open, posted, cancelled] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Stocktake' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [F15 Shop]
+      summary: Start a stocktake (admin). Copies the sellable quantity of every active variant.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [type]
+              properties:
+                type: { type: string, enum: [initial, periodic] }
+                note: { type: string, nullable: true }
+      responses:
+        '201':
+          description: Started, with lines[]
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Stocktake' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '409': { description: '`stocktake_already_open`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/stocktakes/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F15 Shop]
+      summary: A stocktake with lines[] (admin)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Stocktake' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /shop/stocktakes/{id}/lines/{variant_id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+      - { name: variant_id, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [F15 Shop]
+      summary: Enter the counted quantity (admin, open stocktakes only)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [counted]
+              properties:
+                counted: { type: integer, minimum: 0 }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/StocktakeLine' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`conflict` — not open', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/stocktakes/{id}/post:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F15 Shop]
+      summary: Post (admin). A stocktake_adjust movement for each counted line whose diff ≠ 0; uncounted lines are ignored.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                reasons: { type: array, items: { type: object, properties: { variant_id: { type: integer }, reason: { type: string } } } }
+      responses:
+        '200':
+          description: The posted stocktake + movements_count
+          content: { application/json: { schema: { type: object, properties: { data: { allOf: [{ $ref: '#/components/schemas/Stocktake' }, { type: object, properties: { movements_count: { type: integer } } }] } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`conflict` — not open', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: '`insufficient_stock` when an adjustment would go below zero', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /shop/stocktakes/{id}/cancel:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F15 Shop]
+      summary: Cancel an open stocktake (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                note: { type: string, nullable: true }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Stocktake' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`conflict` — not open', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /shop/suppliers:
+    get:
+      tags: [F15 Shop]
+      summary: Suppliers with balance per currency (admin). Positive = we owe them.
+      parameters:
+        - { name: q, in: query, schema: { type: string } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Supplier' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [F15 Shop]
+      summary: Add a supplier (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                phone: { type: string, nullable: true }
+                note: { type: string, nullable: true }
+                active: { type: boolean }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Supplier' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/suppliers/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [F15 Shop]
+      summary: Change a supplier (admin)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string }
+                phone: { type: string, nullable: true }
+                note: { type: string, nullable: true }
+                active: { type: boolean }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Supplier' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/suppliers/{id}/statement:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F15 Shop]
+      summary: Account statement with running balances per currency (admin)
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: debit raises what we owe (receipts, positive opening), credit lowers it (payments)
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      opening: { $ref: '#/components/schemas/CurrencyAmounts' }
+                      lines:
+                        type: array
+                        items:
+                          type: object
+                          properties: { date: { type: string, format: date }, currency: { type: string, enum: [SYP, USD] }, doc_type: { type: string, enum: [receipt, payment, opening] }, doc_no: { type: string, nullable: true }, description: { type: string }, debit: { type: string, example: '55.00' }, credit: { type: string, example: '55.00' }, balance: { type: string, example: '55.00' } }
+                      closing_balance: { $ref: '#/components/schemas/CurrencyAmounts' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/suppliers/{id}/opening:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F15 Shop]
+      summary: Opening balance, once per currency (admin). amount is signed — positive = we owe the supplier.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currency, amount, date]
+              properties:
+                currency: { type: string, enum: [SYP, USD] }
+                amount: { type: string, example: '-150000.00' }
+                date: { type: string, format: date }
+      responses:
+        '201': { description: 'Recorded: { id, supplier_id, currency, amount, date }' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`conflict` — this currency already has an opening balance', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/purchases:
+    get:
+      tags: [F15 Shop]
+      summary: Purchase orders without lines (admin)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [open, partial, received, cancelled] } }
+        - { name: supplier_id, in: query, schema: { type: integer } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Purchase' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [F15 Shop]
+      summary: Create a purchase order (admin). unit_cost in the purchase currency.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string }, description: 'Same key + same body → the original response, nothing done twice.' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [supplier_id, date, currency, lines]
+              properties:
+                supplier_id: { type: integer }
+                date: { type: string, format: date }
+                currency: { type: string, enum: [SYP, USD] }
+                rate: { type: string, example: '13000.00', description: 'SYP per 1 USD; defaults to the shop default_rate' }
+                supplier_ref: { type: string, nullable: true }
+                note: { type: string, nullable: true }
+                lines: { type: array, items: { type: object, properties: { variant_id: { type: integer }, qty: { type: integer }, unit_cost: { type: string } } } }
+      responses:
+        '201':
+          description: Created (open)
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/PurchaseDetail' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /shop/purchases/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F15 Shop]
+      summary: A purchase with lines[] and receipts[] (admin)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/PurchaseDetail' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /shop/purchases/{id}/receive:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F15 Shop]
+      summary: Receive goods (admin). Adds stock, moves the USD average cost, raises the supplier debt; status → partial / received.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string }, description: 'Same key + same body → the original response, nothing done twice.' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [date, lines]
+              properties:
+                date: { type: string, format: date }
+                note: { type: string, nullable: true }
+                lines: { type: array, items: { type: object, properties: { purchase_line_id: { type: integer }, qty: { type: integer } } } }
+      responses:
+        '201':
+          description: The receipt
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Receipt' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`conflict` — the purchase is cancelled', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: '`over_receipt` (more than is left to receive) or `validation_failed`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /shop/purchases/{id}/cancel:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F15 Shop]
+      summary: Cancel (admin). Only an open purchase with nothing received.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3 }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/PurchaseDetail' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`conflict`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: '`reason_required`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /shop/receipts:
+    get:
+      tags: [F15 Shop]
+      summary: Goods receipts (admin)
+      parameters:
+        - { name: supplier_id, in: query, schema: { type: integer } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Receipt' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+
+  /shop/supplier-payments:
+    get:
+      tags: [F15 Shop]
+      summary: Supplier payments (admin)
+      parameters:
+        - { name: supplier_id, in: query, schema: { type: integer } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/SupplierPayment' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+    post:
+      tags: [F15 Shop]
+      summary: Pay a supplier (admin). settled = amount converted from pay_currency to settle_currency at rate.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string }, description: 'Same key + same body → the original response, nothing done twice.' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [supplier_id, date, pay_currency, amount, settle_currency, method]
+              properties:
+                supplier_id: { type: integer }
+                date: { type: string, format: date }
+                pay_currency: { type: string, enum: [SYP, USD] }
+                amount: { type: string, example: '55.00' }
+                settle_currency: { type: string, enum: [SYP, USD] }
+                rate: { type: string, example: '13000.00', description: 'SYP per 1 USD; defaults to the shop default_rate' }
+                method: { type: string, enum: [cash, card, transfer] }
+                note: { type: string, nullable: true }
+      responses:
+        '201':
+          description: The payment + balance (the supplier's new balance per currency)
+          content: { application/json: { schema: { type: object, properties: { data: { allOf: [{ $ref: '#/components/schemas/SupplierPayment' }, { type: object, properties: { balance: { $ref: '#/components/schemas/CurrencyAmounts' } } }] } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: '`over_payment` (settles more than is owed in that currency) or `validation_failed`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /shop/sales:
+    get:
+      tags: [F15 Shop]
+      summary: Sales without lines (admin)
+      parameters:
+        - { name: q, in: query, schema: { type: string, description: Invoice number } }
+        - { name: status, in: query, schema: { type: string, enum: [completed, voided] } }
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Sale' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    post:
+      tags: [F15 Shop]
+      summary: Sell at the counter (admin). Takes stock from sellable minus reserved.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string }, description: 'Same key + same body → the original response, nothing done twice.' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [currency, method, lines]
+              properties:
+                currency: { type: string, enum: [SYP, USD] }
+                rate: { type: string, example: '13000.00', description: 'SYP per 1 USD; defaults to the shop default_rate' }
+                method: { type: string, enum: [cash, card, transfer] }
+                note: { type: string, nullable: true }
+                lines: { type: array, items: { type: object, properties: { variant_id: { type: integer, description: An active variant }, qty: { type: integer }, unit_price: { type: string, description: In the sale currency } } } }
+      responses:
+        '201':
+          description: The sale with lines[]
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Sale' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { description: '`insufficient_stock` or `validation_failed`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /shop/sales/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F15 Shop]
+      summary: A sale with lines[] and returns[] (admin)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Sale' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /shop/sales/{id}/void:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F15 Shop]
+      summary: Void a sale (admin). Every unit not yet returned goes back to stock.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason]
+              properties:
+                reason: { type: string, minLength: 3 }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Sale' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`document_voided` — already voided', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: '`reason_required`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /shop/sales/{id}/returns:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [F15 Shop]
+      summary: Return items (admin). resaleable → sellable stock, defective → defective stock.
+      parameters:
+        - { name: Idempotency-Key, in: header, required: true, schema: { type: string }, description: 'Same key + same body → the original response, nothing done twice.' }
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [reason, lines]
+              properties:
+                reason: { type: string, minLength: 3 }
+                lines: { type: array, items: { type: object, properties: { sale_line_id: { type: integer }, qty: { type: integer, description: 'At most qty − returned_qty' }, condition: { type: string, enum: [resaleable, defective] } } } }
+      responses:
+        '201':
+          description: The return
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/SaleReturn' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '409': { description: '`document_voided` — the sale is voided', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { description: '`reason_required` or `validation_failed`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /shop/returns:
+    get:
+      tags: [F15 Shop]
+      summary: Sale returns (admin)
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/SaleReturn' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
 components:
   securitySchemes:
     bearer:
@@ -3040,6 +4039,193 @@ components:
         data: { type: object, additionalProperties: true }
         read_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
+
+    CurrencyAmounts:
+      type: object
+      properties: { SYP: { type: string, example: '55.00' }, USD: { type: string, example: '55.00' } }
+
+    ShopCategory:
+      type: object
+      properties: { id: { type: integer }, name: { type: string }, active: { type: boolean } }
+
+    ShopProduct:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        description: { type: string, nullable: true }
+        image_url: { type: string, nullable: true }
+        category: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        active: { type: boolean }
+        min_price: { type: string, nullable: true, description: Cheapest active variant }
+        currency: { type: string, nullable: true, description: Currency of that variant }
+        in_stock: { type: boolean }
+
+    ShopProductDetail:
+      allOf:
+        - $ref: '#/components/schemas/ShopProduct'
+        - type: object
+          properties:
+            variants: { type: array, items: { $ref: '#/components/schemas/ShopVariant' } }
+
+    ShopVariant:
+      type: object
+      properties:
+        id: { type: integer }
+        product_id: { type: integer }
+        product_name: { type: string }
+        label: { type: string, example: 'Whey Protein — 2 kg / Chocolate' }
+        sku: { type: string }
+        barcodes: { type: array, items: { type: string } }
+        size: { type: string, nullable: true }
+        weight: { type: string, nullable: true }
+        flavor: { type: string, nullable: true }
+        color: { type: string, nullable: true }
+        price: { type: string, example: '55.00' }
+        price_currency: { type: string, enum: [SYP, USD] }
+        active: { type: boolean }
+        qty_sellable: { type: integer }
+        qty_defective: { type: integer }
+        qty_reserved: { type: integer }
+        avg_cost_usd: { type: string, example: '55.00' }
+
+    ShopVariantShort:
+      type: object
+      properties: { id: { type: integer }, label: { type: string }, sku: { type: string }, price: { type: string, example: '55.00' }, price_currency: { type: string, enum: [SYP, USD] }, qty_sellable: { type: integer } }
+
+    StockMovement:
+      type: object
+      properties:
+        id: { type: integer }
+        seq: { type: integer, description: '1, 2, 3… per variant' }
+        variant: { type: object, properties: { id: { type: integer }, label: { type: string }, sku: { type: string } } }
+        type: { type: string, description: 'purchase_receipt, sale, sale_return, sale_void, stocktake_adjust, defective_writeoff (any other is shown as raw text)' }
+        bucket: { type: string, enum: [sellable, defective, reserved] }
+        qty: { type: integer, description: Signed }
+        unit_cost_usd: { type: string, example: '55.00' }
+        qty_after: { type: integer }
+        doc_type: { type: string, nullable: true }
+        doc_no: { type: string, nullable: true }
+        note: { type: string, nullable: true }
+        created_by: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string } } }
+        created_at: { type: string, format: date-time }
+
+    Stocktake:
+      type: object
+      properties:
+        id: { type: integer }
+        no: { type: string }
+        type: { type: string, enum: [initial, periodic] }
+        status: { type: string, enum: [open, posted, cancelled] }
+        started_at: { type: string, format: date-time }
+        note: { type: string, nullable: true }
+        lines_count: { type: integer }
+        lines: { type: array, items: { $ref: '#/components/schemas/StocktakeLine' } }
+
+    StocktakeLine:
+      type: object
+      properties:
+        variant: { type: object, properties: { id: { type: integer }, label: { type: string }, sku: { type: string } } }
+        system_qty: { type: integer }
+        counted: { type: integer, nullable: true }
+        diff: { type: integer, nullable: true }
+        reason: { type: string, nullable: true }
+
+    Supplier:
+      type: object
+      properties:
+        id: { type: integer }
+        name: { type: string }
+        phone: { type: string, nullable: true }
+        note: { type: string, nullable: true }
+        active: { type: boolean }
+        balance: { $ref: '#/components/schemas/CurrencyAmounts' }
+
+    Purchase:
+      type: object
+      properties:
+        id: { type: integer }
+        no: { type: string }
+        supplier: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        date: { type: string, format: date }
+        currency: { type: string, enum: [SYP, USD] }
+        rate: { type: string, example: '55.00' }
+        supplier_ref: { type: string, nullable: true }
+        note: { type: string, nullable: true }
+        total: { type: string, example: '55.00' }
+        status: { type: string, enum: [open, partial, received, cancelled] }
+
+    PurchaseDetail:
+      allOf:
+        - $ref: '#/components/schemas/Purchase'
+        - type: object
+          properties:
+            lines:
+              type: array
+              items:
+                type: object
+                properties: { id: { type: integer }, variant: { type: object, properties: { id: { type: integer }, label: { type: string }, sku: { type: string } } }, qty: { type: integer }, received_qty: { type: integer }, unit_cost: { type: string, example: '55.00' } }
+            receipts: { type: array, items: { $ref: '#/components/schemas/Receipt' } }
+
+    Receipt:
+      type: object
+      properties:
+        id: { type: integer }
+        no: { type: string }
+        purchase_no: { type: string }
+        supplier: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        date: { type: string, format: date }
+        note: { type: string, nullable: true }
+        lines: { type: array, items: { type: object, properties: { variant: { type: object, properties: { id: { type: integer }, label: { type: string }, sku: { type: string } } }, qty: { type: integer } } } }
+
+    SupplierPayment:
+      type: object
+      properties:
+        id: { type: integer }
+        no: { type: string }
+        supplier: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+        date: { type: string, format: date }
+        pay_currency: { type: string, enum: [SYP, USD] }
+        amount: { type: string, example: '55.00' }
+        settle_currency: { type: string, enum: [SYP, USD] }
+        settled: { type: string, example: '55.00' }
+        rate: { type: string, example: '55.00' }
+        method: { type: string, enum: [cash, card, transfer] }
+        note: { type: string, nullable: true }
+
+    Sale:
+      type: object
+      properties:
+        id: { type: integer }
+        no: { type: string }
+        sold_at: { type: string, format: date-time }
+        currency: { type: string, enum: [SYP, USD] }
+        rate: { type: string, example: '55.00' }
+        total: { type: string, example: '55.00' }
+        method: { type: string, enum: [cash, card, transfer] }
+        note: { type: string, nullable: true }
+        status: { type: string, enum: [completed, voided] }
+        order_id: { type: integer, nullable: true }
+        cashier: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string } } }
+        lines:
+          type: array
+          description: On the single-sale endpoints
+          items:
+            type: object
+            properties: { id: { type: integer }, variant: { type: object, properties: { id: { type: integer }, label: { type: string }, sku: { type: string } } }, qty: { type: integer }, unit_price: { type: string, example: '55.00' }, returned_qty: { type: integer } }
+        returns: { type: array, items: { $ref: '#/components/schemas/SaleReturn' } }
+
+    SaleReturn:
+      type: object
+      properties:
+        id: { type: integer }
+        no: { type: string }
+        sale_no: { type: string }
+        reason: { type: string }
+        currency: { type: string, enum: [SYP, USD] }
+        refund_total: { type: string, description: 'Σ qty × unit_price in the sale currency' }
+        created_at: { type: string, format: date-time }
+        lines: { type: array, items: { type: object, properties: { variant: { type: object, properties: { id: { type: integer }, label: { type: string }, sku: { type: string } } }, qty: { type: integer }, condition: { type: string, enum: [resaleable, defective] } } } }
 
     ActivationCode:
       type: object

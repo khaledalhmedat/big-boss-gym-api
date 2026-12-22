@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "29b87b45-7379-41ac-bc71-436c73358ea6",
+    "_postman_id": "8657226b-4ec3-4ba4-ab37-6fba69591040",
     "name": "Big Boss Gym API",
     "description": "Big Boss Gym backend, API v1 (backend spec v2).\n\n1. Set `base_url` (default `http://127.0.0.1:8000/api/v1` for `php artisan serve`).\n2. Run any **Login** request: the token is saved in `token` and used by every other request.\n3. Change `lang` to `en` for English error messages.\n\nEvery request sends `Accept: application/json` and `Accept-Language: {{lang}}` (collection pre-request script).\nErrors always look like `{ message, code, errors }`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -203,6 +203,54 @@
     },
     {
       "key": "my_session_id",
+      "value": ""
+    },
+    {
+      "key": "sku",
+      "value": ""
+    },
+    {
+      "key": "barcode",
+      "value": ""
+    },
+    {
+      "key": "shop_category_id",
+      "value": ""
+    },
+    {
+      "key": "shop_product_id",
+      "value": ""
+    },
+    {
+      "key": "variant_id",
+      "value": ""
+    },
+    {
+      "key": "supplier_id",
+      "value": ""
+    },
+    {
+      "key": "purchase_id",
+      "value": ""
+    },
+    {
+      "key": "purchase_line_id",
+      "value": ""
+    },
+    {
+      "key": "sale_id",
+      "value": ""
+    },
+    {
+      "key": "sale_line_id",
+      "value": ""
+    },
+    {
+      "key": "sale2_id",
+      "value": ""
+    },
+    {
+      "key": "stocktake_id",
       "value": ""
     }
   ],
@@ -7623,6 +7671,1670 @@
       ]
     },
     {
+      "name": "17 - Shop (F15)",
+      "description": "The internal shop, admin only, under /shop. Money is a decimal string with a currency (SYP | USD); rates are SYP per 1 USD. Stock and cost change only through movements. Purchases, receiving, supplier payments, sales and returns need an Idempotency-Key (Postman sends a new {{$guid}}). Run in order.",
+      "item": [
+        {
+          "name": "Get settings",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/settings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "settings"
+              ]
+            },
+            "description": "Role: admin only."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"shop_name\": \"Big Boss Shop\",\n    \"default_rate\": \"13000.00\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update settings",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/settings",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "settings"
+              ]
+            },
+            "description": "Role: admin only. default_rate = SYP per 1 USD, more than 0. Used when a document does not send its own rate.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"shop_name\": \"Big Boss Shop\",\n  \"default_rate\": \"13000\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create category",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "categories"
+              ]
+            },
+            "description": "Role: admin only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman supplements\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('shop_category_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List categories",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/categories",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "categories"
+              ]
+            },
+            "description": "Role: admin only. Not paginated."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create product",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/products",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "products"
+              ]
+            },
+            "description": "Role: admin only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"category_id\": \"{{shop_category_id}}\",\n  \"name\": \"Postman Whey\",\n  \"description\": \"Test product\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('shop_product_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Upload product image",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/products/{{shop_product_id}}/image",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "products",
+                "{{shop_product_id}}",
+                "image"
+              ]
+            },
+            "description": "Role: admin only. multipart/form-data: choose the file in the Body tab.",
+            "body": {
+              "mode": "formdata",
+              "formdata": [
+                {
+                  "key": "image",
+                  "type": "file",
+                  "src": "",
+                  "description": "jpg / png / webp up to 5 MB"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add variant",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/products/{{shop_product_id}}/variants",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "products",
+                "{{shop_product_id}}",
+                "variants"
+              ]
+            },
+            "description": "Role: admin only. A used SKU → 422 duplicate_sku.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"barcodes\": [\n    \"{{barcode}}\"\n  ],\n  \"weight\": \"2 kg\",\n  \"flavor\": \"Chocolate\",\n  \"price\": \"55\",\n  \"price_currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"product_id\": 1,\n    \"product_name\": \"Whey Protein\",\n    \"label\": \"Whey Protein — 2 kg / Chocolate\",\n    \"sku\": \"WHEY-2KG-CHOC\",\n    \"barcodes\": [\n      \"6291000000011\"\n    ],\n    \"size\": null,\n    \"weight\": \"2 kg\",\n    \"flavor\": \"Chocolate\",\n    \"color\": null,\n    \"price\": \"55.00\",\n    \"price_currency\": \"USD\",\n    \"active\": true,\n    \"qty_sellable\": 0,\n    \"qty_defective\": 0,\n    \"qty_reserved\": 0,\n    \"avg_cost_usd\": \"0.00\"\n  }\n}"
+            },
+            {
+              "name": "422 duplicate_sku",
+              "status": "",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"رمز SKU مستخدم مسبقًا.\",\n  \"code\": \"duplicate_sku\",\n  \"errors\": {\n    \"sku\": [\n      \"رمز SKU مستخدم مسبقًا.\"\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "prerequest",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "const n = Math.floor(100000 + Math.random() * 899999);",
+                  "pm.collectionVariables.set('sku', 'WHEY-' + n);",
+                  "pm.collectionVariables.set('barcode', '629' + n + '123');"
+                ]
+              }
+            },
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('variant_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update variant",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/variants/{{variant_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "variants",
+                "{{variant_id}}"
+              ]
+            },
+            "description": "Role: admin only. Stock is never set here, only by movements.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"barcodes\": [\n    \"{{barcode}}\"\n  ],\n  \"weight\": \"2 kg\",\n  \"flavor\": \"Chocolate\",\n  \"price\": \"57.50\",\n  \"price_currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get product",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/products/{{shop_product_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "products",
+                "{{shop_product_id}}"
+              ]
+            },
+            "description": "Role: admin only. With variants[] (admin fields)."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List products",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/products?q=&category_id=&active=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "products"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "category_id",
+                  "value": ""
+                },
+                {
+                  "key": "active",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Role: admin only."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Search variants",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/variants/search?q=Postman&limit=10",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "variants",
+                "search"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Postman"
+                },
+                {
+                  "key": "limit",
+                  "value": "10"
+                }
+              ]
+            },
+            "description": "Role: admin only. By product name or SKU. Not paginated."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Variant by barcode",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/variants/by-barcode/{{barcode}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "variants",
+                "by-barcode",
+                "{{barcode}}"
+              ]
+            },
+            "description": "Role: admin only. Unknown barcode → 404."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create supplier",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/suppliers",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "suppliers"
+              ]
+            },
+            "description": "Role: admin only.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Postman Supplier\",\n  \"phone\": \"0991234567\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('supplier_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supplier opening balance",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/suppliers/{{supplier_id}}/opening",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "suppliers",
+                "{{supplier_id}}",
+                "opening"
+              ]
+            },
+            "description": "Role: admin only. Once per currency. Signed: positive = we owe the supplier.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"USD\",\n  \"amount\": \"100\",\n  \"date\": \"{{today}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create purchase",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/shop/purchases",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "purchases"
+              ]
+            },
+            "description": "Role: admin only. Idempotency-Key required. unit_cost is in the purchase currency.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplier_id\": \"{{supplier_id}}\",\n  \"date\": \"{{today}}\",\n  \"currency\": \"USD\",\n  \"rate\": \"13000\",\n  \"supplier_ref\": \"SUP-INV-1\",\n  \"lines\": [\n    {\n      \"variant_id\": \"{{variant_id}}\",\n      \"qty\": 10,\n      \"unit_cost\": \"38\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('purchase_id', pm.response.json().data.id);",
+                  "pm.collectionVariables.set('purchase_line_id', pm.response.json().data.lines[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receive part",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/shop/purchases/{{purchase_id}}/receive",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "purchases",
+                "{{purchase_id}}",
+                "receive"
+              ]
+            },
+            "description": "Role: admin only. Adds stock, moves the USD average cost, raises the supplier debt. More than is left → 422 over_receipt.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{today}}\",\n  \"lines\": [\n    {\n      \"purchase_line_id\": \"{{purchase_line_id}}\",\n      \"qty\": 6\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "422 over_receipt",
+              "status": "",
+              "code": 422,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"message\": \"الكمية المستلمة تتجاوز المتبقي من أمر الشراء.\",\n  \"code\": \"over_receipt\",\n  \"errors\": {\n    \"lines.0.qty\": [\n      \"الكمية المستلمة تتجاوز المتبقي من أمر الشراء.\"\n    ]\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Receive the rest",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/shop/purchases/{{purchase_id}}/receive",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "purchases",
+                "{{purchase_id}}",
+                "receive"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{today}}\",\n  \"lines\": [\n    {\n      \"purchase_line_id\": \"{{purchase_line_id}}\",\n      \"qty\": 4\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get purchase",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/purchases/{{purchase_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "purchases",
+                "{{purchase_id}}"
+              ]
+            },
+            "description": "Role: admin only. With lines[] and receipts[]; status received."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List purchases",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/purchases?status=&supplier_id=&from=&to=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "purchases"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "supplier_id",
+                  "value": ""
+                },
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List receipts",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/receipts?supplier_id={{supplier_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "receipts"
+              ],
+              "query": [
+                {
+                  "key": "supplier_id",
+                  "value": "{{supplier_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Inventory",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/inventory?q=&category_id=&low_stock=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "inventory"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "category_id",
+                  "value": ""
+                },
+                {
+                  "key": "low_stock",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Role: admin only. Variants with balances + totals.value_usd. low_stock=1 → qty_sellable ≤ 3."
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": [\n    {\n      \"id\": 1,\n      \"product_id\": 1,\n      \"product_name\": \"Whey Protein\",\n      \"label\": \"Whey Protein — 2 kg / Chocolate\",\n      \"sku\": \"WHEY-2KG-CHOC\",\n      \"barcodes\": [\n        \"6291000000011\"\n      ],\n      \"size\": null,\n      \"weight\": \"2 kg\",\n      \"flavor\": \"Chocolate\",\n      \"color\": null,\n      \"price\": \"55.00\",\n      \"price_currency\": \"USD\",\n      \"active\": true,\n      \"qty_sellable\": 10,\n      \"qty_defective\": 0,\n      \"qty_reserved\": 0,\n      \"avg_cost_usd\": \"38.00\"\n    }\n  ],\n  \"meta\": {\n    \"page\": 1,\n    \"per_page\": 20,\n    \"total\": 1,\n    \"last_page\": 1\n  },\n  \"totals\": {\n    \"value_usd\": \"380.00\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sell",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/shop/sales",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "sales"
+              ]
+            },
+            "description": "Role: admin only. Takes stock from sellable minus reserved; not enough → 422 insufficient_stock.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"USD\",\n  \"method\": \"cash\",\n  \"note\": \"Walk-in\",\n  \"lines\": [\n    {\n      \"variant_id\": \"{{variant_id}}\",\n      \"qty\": 3,\n      \"unit_price\": \"57.50\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"no\": \"INV-000001\",\n    \"sold_at\": \"2026-12-24T10:00:00Z\",\n    \"currency\": \"USD\",\n    \"rate\": \"13000.00\",\n    \"total\": \"172.50\",\n    \"method\": \"cash\",\n    \"note\": \"Walk-in\",\n    \"status\": \"completed\",\n    \"order_id\": null,\n    \"cashier\": {\n      \"id\": 1,\n      \"name\": \"Big Boss Admin\"\n    },\n    \"lines\": [\n      {\n        \"id\": 1,\n        \"variant\": {\n          \"id\": 1,\n          \"label\": \"Whey Protein — 2 kg / Chocolate\",\n          \"sku\": \"WHEY-2KG-CHOC\"\n        },\n        \"qty\": 3,\n        \"unit_price\": \"57.50\",\n        \"returned_qty\": 0\n      }\n    ],\n    \"returns\": []\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));",
+                  "pm.collectionVariables.set('sale_id', pm.response.json().data.id);",
+                  "pm.collectionVariables.set('sale_line_id', pm.response.json().data.lines[0].id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Return one as defective",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/shop/sales/{{sale_id}}/returns",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "sales",
+                "{{sale_id}}",
+                "returns"
+              ]
+            },
+            "description": "Role: admin only. resaleable → sellable, defective → defective stock. At most qty − returned_qty.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Damaged box\",\n  \"lines\": [\n    {\n      \"sale_line_id\": \"{{sale_line_id}}\",\n      \"qty\": 1,\n      \"condition\": \"defective\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Write off the defective unit",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/inventory/write-off",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "inventory",
+                "write-off"
+              ]
+            },
+            "description": "Role: admin only. reason ≥ 3 characters; more than the defective stock → 422 insufficient_stock.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"variant_id\": \"{{variant_id}}\",\n  \"qty\": 1,\n  \"reason\": \"Seal broken\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Get sale",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/sales/{{sale_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "sales",
+                "{{sale_id}}"
+              ]
+            },
+            "description": "Role: admin only. With lines[] and returns[]."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List sales",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/sales?q=&status=&from=&to=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "sales"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List returns",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/returns?from=&to=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "returns"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Movements",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/movements?variant_id={{variant_id}}&type=&from=&to=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "movements"
+              ],
+              "query": [
+                {
+                  "key": "variant_id",
+                  "value": "{{variant_id}}"
+                },
+                {
+                  "key": "type",
+                  "value": ""
+                },
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Role: admin only. The stock ledger, newest first. It cannot be edited or deleted."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Pay supplier (SYP settles USD)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/shop/supplier-payments",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "supplier-payments"
+              ]
+            },
+            "description": "Role: admin only. settled = 1,300,000 / 13000 = 100 USD. More than is owed → 422 over_payment.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"supplier_id\": \"{{supplier_id}}\",\n  \"date\": \"{{today}}\",\n  \"pay_currency\": \"SYP\",\n  \"amount\": \"1300000\",\n  \"settle_currency\": \"USD\",\n  \"rate\": \"13000\",\n  \"method\": \"cash\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Supplier statement",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/suppliers/{{supplier_id}}/statement?from=&to=",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "suppliers",
+                "{{supplier_id}}",
+                "statement"
+              ],
+              "query": [
+                {
+                  "key": "from",
+                  "value": ""
+                },
+                {
+                  "key": "to",
+                  "value": ""
+                }
+              ]
+            },
+            "description": "Role: admin only. opening, lines with running balance per currency, closing_balance."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List suppliers",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/suppliers?q=Postman&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "suppliers"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": "Postman"
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List supplier payments",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/supplier-payments?supplier_id={{supplier_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "supplier-payments"
+              ],
+              "query": [
+                {
+                  "key": "supplier_id",
+                  "value": "{{supplier_id}}"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start stocktake",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/stocktakes",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "stocktakes"
+              ]
+            },
+            "description": "Role: admin only. Copies every active variant's sellable quantity. Another open one → 409 stocktake_already_open.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"type\": \"periodic\",\n  \"note\": \"Postman count\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('stocktake_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Count a line",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/stocktakes/{{stocktake_id}}/lines/{{variant_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "stocktakes",
+                "{{stocktake_id}}",
+                "lines",
+                "{{variant_id}}"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"counted\": 5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Post stocktake",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/stocktakes/{{stocktake_id}}/post",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "stocktakes",
+                "{{stocktake_id}}",
+                "post"
+              ]
+            },
+            "description": "Role: admin only. Adjusts only counted lines whose diff ≠ 0; returns movements_count.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reasons\": [\n    {\n      \"variant_id\": \"{{variant_id}}\",\n      \"reason\": \"Counted again\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "List stocktakes",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/stocktakes?status=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "stocktakes"
+              ],
+              "query": [
+                {
+                  "key": "status",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": ""
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Sell again (to void)",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/shop/sales",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "sales"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"SYP\",\n  \"method\": \"card\",\n  \"lines\": [\n    {\n      \"variant_id\": \"{{variant_id}}\",\n      \"qty\": 1,\n      \"unit_price\": \"750000\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('sale2_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Void sale",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/sales/{{sale2_id}}/void",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "sales",
+                "{{sale2_id}}",
+                "void"
+              ]
+            },
+            "description": "Role: admin only. Everything not yet returned goes back to stock. Twice → 409 document_voided.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Cashier mistake\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
       "name": "99 - Error scenarios",
       "description": "Requests that must fail, to check the unified error body { message, code, errors }.",
       "item": [
@@ -8229,6 +9941,234 @@
                   "pm.test('Status is 422', () => pm.response.to.have.status(422));",
                   "const res = pm.response.json();",
                   "pm.test('code = validation_failed', () => pm.expect(res.code).to.eql('validation_failed'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "422 - duplicate SKU",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/products/{{shop_product_id}}/variants",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "products",
+                "{{shop_product_id}}",
+                "variants"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sku\": \"{{sku}}\",\n  \"price\": \"1\",\n  \"price_currency\": \"USD\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = duplicate_sku', () => pm.expect(res.code).to.eql('duplicate_sku'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "422 - receive more than ordered",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/shop/purchases/{{purchase_id}}/receive",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "purchases",
+                "{{purchase_id}}",
+                "receive"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"date\": \"{{today}}\",\n  \"lines\": [\n    {\n      \"purchase_line_id\": \"{{purchase_line_id}}\",\n      \"qty\": 1\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = over_receipt', () => pm.expect(res.code).to.eql('over_receipt'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "422 - sell more than in stock",
+          "request": {
+            "method": "POST",
+            "header": [
+              {
+                "key": "Idempotency-Key",
+                "value": "{{$guid}}"
+              }
+            ],
+            "url": {
+              "raw": "{{base_url}}/shop/sales",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "sales"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"currency\": \"USD\",\n  \"method\": \"cash\",\n  \"lines\": [\n    {\n      \"variant_id\": \"{{variant_id}}\",\n      \"qty\": 99999,\n      \"unit_price\": \"1\"\n    }\n  ]\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = insufficient_stock', () => pm.expect(res.code).to.eql('insufficient_stock'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "422 - void without a reason",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/sales/{{sale_id}}/void",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "sales",
+                "{{sale_id}}",
+                "void"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 422', () => pm.response.to.have.status(422));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = reason_required', () => pm.expect(res.code).to.eql('reason_required'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "409 - void twice",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/shop/sales/{{sale2_id}}/void",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "shop",
+                "sales",
+                "{{sale2_id}}",
+                "void"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"reason\": \"Again please\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 409', () => pm.response.to.have.status(409));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = document_voided', () => pm.expect(res.code).to.eql('document_voided'));",
                   "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
                 ]
               }

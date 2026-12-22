@@ -22,6 +22,8 @@ return [
     'activation_code_expired' => 'The activation code has expired. Ask the gym for a new one.',
     'activation_locked' => 'Too many wrong codes. Activation is locked for 15 minutes.',
     'activation_not_allowed' => 'This account is already activated or disabled, so it cannot get an activation code.',
+    'return_over_sold' => 'The returned quantity is more than what is left of the sold quantity.',
+    'line_not_in_document' => 'This line does not belong to the document.',
     'invalid_program_request' => 'Invalid request: it must be a pending request of this player and of the same type.',
     'day_not_in_program' => 'This day does not belong to the program.',
     'exercise_not_in_session' => 'This exercise is not part of the session.',

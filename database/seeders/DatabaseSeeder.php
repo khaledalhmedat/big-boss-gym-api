@@ -12,7 +12,7 @@ class DatabaseSeeder extends Seeder
 
         // Demo accounts for every role, never in production.
         if (! app()->isProduction()) {
-            $this->call([DemoUsersSeeder::class, GymDemoSeeder::class]);
+            $this->call([DemoUsersSeeder::class, GymDemoSeeder::class, ShopDemoSeeder::class]);
         }
     }
 }
