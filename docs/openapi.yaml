@@ -15,7 +15,7 @@ info:
     - Money-moving endpoints require an `Idempotency-Key` header (replayed responses carry `Idempotent-Replayed: true`).
     - Auth endpoints are rate limited per IP; exceeding it → 429 `too_many_requests` with `Retry-After`.
 
-    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**, **F04 — subscriptions & payments**, **F05 — attendance**, **F06 — appointments**, **F18 — tasks**, **F07 — measurements & photos**, **F08 — exercises & programs**, **F09 — workouts**, **F10 — nutrition**, **F11 — program requests**.
+    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**, **F04 — subscriptions & payments**, **F05 — attendance**, **F06 — appointments**, **F18 — tasks**, **F07 — measurements & photos**, **F08 — exercises & programs**, **F09 — workouts**, **F10 — nutrition**, **F11 — program requests**, **F12 — notifications**, **F13 — player app (/me)**.
     Follows the backend spec **v2**.
 servers:
   - url: /api/v1
@@ -34,6 +34,8 @@ tags:
   - name: F09 Workouts
   - name: F10 Nutrition
   - name: F11 Program requests
+  - name: F12 Notifications
+  - name: F13 Player app
 
 paths:
   /auth/login:
@@ -2272,6 +2274,349 @@ paths:
         '409': { description: '`conflict` — the request is not pending', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '422': { description: '`reason_required` or `validation_failed`', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
 
+  /notifications:
+    get:
+      tags: [F12 Notifications]
+      summary: The signed-in user's notifications, newest first (any role)
+      parameters:
+        - { name: unread, in: query, schema: { type: boolean }, description: true → unread only }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Notification' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /notifications/unread-count:
+    get:
+      tags: [F12 Notifications]
+      summary: Number of unread notifications (any role)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      count: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /notifications/{id}/read:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [F12 Notifications]
+      summary: Mark one as read (any role, own notifications only — others give 404)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Notification' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /notifications/read-all:
+    post:
+      tags: [F12 Notifications]
+      summary: Mark all as read (any role)
+      responses:
+        '204': { description: Done }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+
+  /notifications/broadcast:
+    post:
+      tags: [F12 Notifications]
+      summary: Send a message to a group (admin). type = broadcast, data = {}.
+      description: |
+        audience:
+        - `all_players` — every player with an activated account
+        - `coach_players` — players who have a coach; with `coach_id`, only that coach's players
+        - `user_ids` — these users (users.id, not players.id)
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [title, body, audience]
+              properties:
+                title: { type: string, maxLength: 150 }
+                body: { type: string, maxLength: 1000 }
+                audience: { type: string, enum: [all_players, coach_players, user_ids] }
+                coach_id: { type: integer, nullable: true }
+                user_ids: { type: array, items: { type: integer }, description: Required when audience = user_ids }
+      responses:
+        '201':
+          description: Sent
+          content: { application/json: { schema: { type: object, properties: { data: { type: object, properties: { recipients: { type: integer } } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /me/home:
+    get:
+      tags: [F13 Player app]
+      summary: The player's home screen (player only)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      player: { type: object, properties: { id: { type: integer }, name: { type: string } } }
+                      subscription:
+                        type: object
+                        nullable: true
+                        properties: { status: { type: string, enum: [pending_payment, active, expired] }, end_date: { type: string, format: date }, days_left: { type: integer } }
+                      attendance_month:
+                        type: object
+                        properties: { month: { type: string, example: '2026-12' }, days: { type: array, items: { type: integer }, example: [1, 2, 4] }, count: { type: integer } }
+                      measurement_latest: { allOf: [{ $ref: '#/components/schemas/Measurement' }], nullable: true }
+                      appointments_upcoming: { type: array, description: Scheduled appointments from today on (up to 5), items: { $ref: '#/components/schemas/Appointment' } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: '`forbidden` — not a player', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /me/subscription:
+    get:
+      tags: [F13 Player app]
+      summary: The player's newest subscription and older ones, without amounts (player only). All null when never subscribed.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      status: { type: string, nullable: true, enum: [pending_payment, active, expired] }
+                      end_date: { type: string, format: date, nullable: true }
+                      days_left: { type: integer, nullable: true }
+                      plan: { type: object, nullable: true, properties: { name: { type: string }, months: { type: integer } } }
+                      start_date: { type: string, format: date, nullable: true }
+                      history:
+                        type: array
+                        items:
+                          type: object
+                          properties: { plan: { type: object, properties: { name: { type: string } } }, start_date: { type: string, format: date }, end_date: { type: string, format: date }, status: { type: string } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: '`forbidden` — not a player', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /me/attendance:
+    get:
+      tags: [F13 Player app]
+      summary: The player's check-ins in a month (player only); days[] and count beside data and meta
+      parameters:
+        - { name: month, in: query, schema: { type: string, example: '2026-12' }, description: YYYY-MM, default this month }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { type: object, properties: { id: { type: integer }, date: { type: string, format: date }, time: { type: string, example: '09:15' } } } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+                  days: { type: array, items: { type: integer } }
+                  count: { type: integer }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: '`forbidden` — not a player', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /me/measurements:
+    get:
+      tags: [F13 Player app]
+      summary: The player's measurements, newest first, + latest_delta + series (player only)
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Measurement' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+                  latest_delta: { $ref: '#/components/schemas/LatestDelta' }
+                  series:
+                    type: object
+                    description: "Keys weight, body_fat, waist, chest, arm, thigh (only those measured); each a list of { date, value } oldest → newest."
+                    additionalProperties:
+                      type: array
+                      items: { type: object, properties: { date: { type: string, format: date }, value: { type: number } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: '`forbidden` — not a player', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /me/photos:
+    get:
+      tags: [F13 Player app]
+      summary: The player's progress photos (player only). Not paginated.
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { type: array, items: { $ref: '#/components/schemas/Photo' } } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: '`forbidden` — not a player', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /me/training-program:
+    get:
+      tags: [F13 Player app]
+      summary: The player's current training program with its days and exercises (player only)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      current:
+                        type: object
+                        nullable: true
+                        properties:
+                          program: { type: object, properties: { id: { type: integer }, name: { type: string }, description: { type: string, nullable: true }, goal: { type: string, nullable: true }, level: { type: string }, weeks: { type: integer, nullable: true } } }
+                          days: { type: array, items: { $ref: '#/components/schemas/Day' } }
+                          start_date: { type: string, format: date }
+                          end_date: { type: string, format: date, nullable: true }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: '`forbidden` — not a player', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /me/workout-sessions:
+    get:
+      tags: [F13 Player app]
+      summary: The player's workout sessions (player only)
+      parameters:
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/SessionSummary' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: '`forbidden` — not a player', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /me/workout-sessions/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F13 Player app]
+      summary: One of the player's own sessions with coach_note (player only; someone else's → 403)
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Session' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: '`forbidden` — not a player', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/exercises/{exercise_id}/progress:
+    parameters:
+      - { name: exercise_id, in: path, required: true, schema: { type: integer } }
+    get:
+      tags: [F13 Player app]
+      summary: The player's best set and points per day for an exercise (player only)
+      parameters:
+        - { name: from, in: query, schema: { type: string, format: date } }
+        - { name: to, in: query, schema: { type: string, format: date } }
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      best: { type: object, nullable: true, properties: { actual_weight: { type: number }, actual_reps: { type: integer }, date: { type: string, format: date } } }
+                      points: { type: array, items: { type: object, properties: { date: { type: string, format: date }, max_weight: { type: number }, total_reps: { type: integer }, avg_rpe: { type: number, nullable: true } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: '`forbidden` — not a player', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /me/nutrition-plan:
+    get:
+      tags: [F13 Player app]
+      summary: The player's current nutrition plan with meals and totals (player only)
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data:
+                    type: object
+                    properties:
+                      current:
+                        type: object
+                        nullable: true
+                        properties:
+                          plan: { type: object, properties: { id: { type: integer }, name: { type: string }, goal: { type: string, nullable: true }, calories: { type: integer, nullable: true } } }
+                          meals: { type: array, items: { $ref: '#/components/schemas/Meal' } }
+                          totals: { $ref: '#/components/schemas/NutritionTotals' }
+                          start_date: { type: string, format: date }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: '`forbidden` — not a player', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  /me/appointments:
+    get:
+      tags: [F13 Player app]
+      summary: The player's appointments (player only)
+      parameters:
+        - { name: status, in: query, schema: { type: string, enum: [scheduled, completed, cancelled] } }
+        - { name: page, in: query, schema: { type: integer, minimum: 1 } }
+        - { name: per_page, in: query, schema: { type: integer, minimum: 1, maximum: 100 } }
+      responses:
+        '200':
+          description: Paginated list
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  data: { type: array, items: { $ref: '#/components/schemas/Appointment' } }
+                  meta: { $ref: '#/components/schemas/PaginationMeta' }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { description: '`forbidden` — not a player', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
 components:
   securitySchemes:
     bearer:
@@ -2677,6 +3022,23 @@ components:
         handled_by: { type: object, nullable: true, properties: { id: { type: integer }, name: { type: string } } }
         reject_reason: { type: string, nullable: true }
         fulfilled_at: { type: string, format: date-time, nullable: true }
+        created_at: { type: string, format: date-time }
+
+    Notification:
+      type: object
+      description: |
+        type and data tell the app what to open:
+        appointment {appointment_id} · training_assigned {program_id, assignment_id} · nutrition_assigned {plan_id, assignment_id} ·
+        program_request_created {request_id, type} · program_request_rejected {request_id} ·
+        subscription_expiring {subscription_id, days_left: 7 | 3 | 0 | -1} · broadcast {}.
+        order_created / order_status come with the shop (F14, F16).
+      properties:
+        id: { type: integer }
+        type: { type: string, enum: [appointment, training_assigned, nutrition_assigned, program_request_created, program_request_rejected, subscription_expiring, broadcast, order_created, order_status] }
+        title: { type: string }
+        body: { type: string }
+        data: { type: object, additionalProperties: true }
+        read_at: { type: string, format: date-time, nullable: true }
         created_at: { type: string, format: date-time }
 
     ActivationCode:

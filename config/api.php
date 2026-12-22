@@ -41,4 +41,9 @@ return [
         'currency' => env('GYM_CURRENCY', 'SYP'),
     ],
 
+    'notifications' => [
+        // Language of notification titles and bodies (they are saved once, for every device).
+        'locale' => env('NOTIFICATIONS_LOCALE', 'ar'),
+    ],
+
 ];

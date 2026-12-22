@@ -2,9 +2,11 @@
 
 use App\Modules\Gym\Http\Controllers\AppointmentController;
 use App\Modules\Gym\Http\Controllers\AttendanceController;
+use App\Modules\Gym\Http\Controllers\BroadcastController;
 use App\Modules\Gym\Http\Controllers\CoachController;
 use App\Modules\Gym\Http\Controllers\ExerciseController;
 use App\Modules\Gym\Http\Controllers\FoodController;
+use App\Modules\Gym\Http\Controllers\MeController;
 use App\Modules\Gym\Http\Controllers\NutritionAssignmentController;
 use App\Modules\Gym\Http\Controllers\NutritionPlanController;
 use App\Modules\Gym\Http\Controllers\PlanController;
@@ -113,6 +115,9 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
             ->name('subscriptions.payments');
 
         Route::get('payments', [SubscriptionController::class, 'payments'])->name('payments.index');
+
+        // F12 — message a group of users
+        Route::post('notifications/broadcast', BroadcastController::class)->name('notifications.broadcast');
     });
 
     Route::middleware('role:admin,coach')->group(function () {
@@ -222,6 +227,21 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
     Route::middleware('role:player')->group(function () {
         Route::post('program-requests', [ProgramRequestController::class, 'store'])->name('program-requests.store');
         Route::get('me/program-requests', [ProgramRequestController::class, 'mine'])->name('me.program-requests');
+    });
+
+    // F13 — the player app: own data only, players only (any other role → 403)
+    Route::middleware('role:player')->prefix('me')->name('me.')->group(function () {
+        Route::get('home', [MeController::class, 'home'])->name('home');
+        Route::get('subscription', [MeController::class, 'subscription'])->name('subscription');
+        Route::get('attendance', [MeController::class, 'attendance'])->name('attendance');
+        Route::get('measurements', [MeController::class, 'measurements'])->name('measurements');
+        Route::get('photos', [MeController::class, 'photos'])->name('photos');
+        Route::get('training-program', [MeController::class, 'trainingProgram'])->name('training-program');
+        Route::get('workout-sessions', [MeController::class, 'workoutSessions'])->name('workout-sessions');
+        Route::get('workout-sessions/{session}', [MeController::class, 'workoutSession'])->whereNumber('session')->name('workout-session');
+        Route::get('exercises/{exercise}/progress', [MeController::class, 'progress'])->whereNumber('exercise')->name('exercise-progress');
+        Route::get('nutrition-plan', [MeController::class, 'nutritionPlan'])->name('nutrition-plan');
+        Route::get('appointments', [MeController::class, 'appointments'])->name('appointments');
     });
     Route::get('program-requests/{programRequest}', [ProgramRequestController::class, 'show'])
         ->whereNumber('programRequest')

@@ -7,6 +7,7 @@ use App\Modules\Gym\Models\Member;
 use App\Modules\Gym\Models\Subscription;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class SubscriptionRepository
 {
@@ -26,6 +27,17 @@ class SubscriptionRepository
             ->orderByDesc('end_date')
             ->orderByDesc('id')
             ->paginate(perPage: $perPage, page: $page);
+    }
+
+    /** All of a player's subscriptions, newest first. */
+    public function allFor(int $memberId): Collection
+    {
+        return Subscription::query()
+            ->with('plan:id,name,months')
+            ->where('member_id', $memberId)
+            ->orderByDesc('end_date')
+            ->orderByDesc('id')
+            ->get();
     }
 
     public function findOrFail(int $id): Subscription

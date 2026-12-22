@@ -189,5 +189,11 @@ return [
         'quantity' => 'الكمية',
         'nutrition_plan_id' => 'الخطة الغذائية',
         'reason' => 'السبب',
+        'body' => 'النص',
+        'audience' => 'الجمهور',
+        'user_ids' => 'المستخدمون',
+        'user_ids.*' => 'المستخدم',
+        'secondary_muscles.*' => 'العضلة الثانوية',
+        'unread' => 'غير المقروءة',
     ],
 ];

@@ -5,6 +5,7 @@ namespace App\Modules\Gym\Repositories;
 use App\Modules\Gym\Models\Appointment;
 use Illuminate\Contracts\Pagination\LengthAwarePaginator;
 use Illuminate\Database\Eloquent\Builder;
+use Illuminate\Database\Eloquent\Collection;
 
 class AppointmentRepository
 {
@@ -26,6 +27,19 @@ class AppointmentRepository
             ->orderByDesc('date')
             ->orderByDesc('time')
             ->paginate(perPage: $perPage, page: $page);
+    }
+
+    /** The next scheduled appointments from today on, soonest first. */
+    public function upcomingFor(int $memberId, string $today, int $limit): Collection
+    {
+        return $this->appointments()
+            ->where('member_id', $memberId)
+            ->where('status', 'scheduled')
+            ->whereDate('date', '>=', $today)
+            ->orderBy('date')
+            ->orderBy('time')
+            ->limit($limit)
+            ->get();
     }
 
     public function findOrFail(int $id): Appointment

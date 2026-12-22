@@ -35,4 +35,9 @@ return [
         ],
     ],
 
+    // F12 — Firebase Cloud Messaging service-account key (never commit it).
+    'fcm' => [
+        'credentials' => env('FIREBASE_CREDENTIALS', 'storage/app/firebase/credentials.json'),
+    ],
+
 ];
