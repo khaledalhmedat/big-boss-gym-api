@@ -15,7 +15,7 @@ info:
     - Money-moving endpoints require an `Idempotency-Key` header (replayed responses carry `Idempotent-Replayed: true`).
     - Auth endpoints are rate limited per IP; exceeding it → 429 `too_many_requests` with `Retry-After`.
 
-    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**, **F04 — subscriptions & payments**, **F05 — attendance**, **F06 — appointments**, **F18 — tasks**, **F07 — measurements & photos**, **F08 — exercises & programs**, **F09 — workouts**, **F10 — nutrition**, **F11 — program requests**, **F12 — notifications**, **F13 — player app (/me)**, **F15 — internal shop**, **F14 — customer store**, **F16 — order handling**, **F17 — dashboards & reports**.
+    Delivered: **F01 — login & accounts**, **F02 — coaches**, **F03 — players**, **F04 — subscriptions & payments**, **F05 — attendance**, **F06 — appointments**, **F18 — tasks**, **F07 — measurements & photos**, **F08 — exercises & programs**, **F09 — workouts**, **F10 — nutrition**, **F11 — program requests**, **F12 — notifications**, **F13 — player app (/me)**, **F15 — internal shop**, **F14 — customer store**, **F16 — order handling**, **F17 — dashboards & reports**, **self-training (player builds and logs their own program, update to F08/F09/F13)**.
     Follows the backend spec **v2**.
 servers:
   - url: /api/v1
@@ -40,6 +40,7 @@ tags:
   - name: F14 Store
   - name: F16 Orders (admin)
   - name: F17 Reports
+  - name: Self-training (player)
 
 paths:
   /auth/login:
@@ -1192,7 +1193,7 @@ paths:
   /exercises:
     get:
       tags: [F08 Training]
-      summary: The exercise library (admin, coach)
+      summary: The exercise library (admin, coach, player — players always get active exercises only)
       parameters:
         - { name: q, in: query, schema: { type: string } }
         - { name: muscle, in: query, schema: { type: string }, description: Primary or secondary muscle }
@@ -2505,7 +2506,7 @@ paths:
                         type: object
                         nullable: true
                         properties:
-                          program: { type: object, properties: { id: { type: integer }, name: { type: string }, description: { type: string, nullable: true }, goal: { type: string, nullable: true }, level: { type: string }, weeks: { type: integer, nullable: true } } }
+                          program: { type: object, properties: { id: { type: integer }, name: { type: string }, description: { type: string, nullable: true }, goal: { type: string, nullable: true }, level: { type: string }, weeks: { type: integer, nullable: true }, is_custom: { type: boolean }, created_by: { type: string, enum: [staff, player] } } }
                           days: { type: array, items: { $ref: '#/components/schemas/Day' } }
                           start_date: { type: string, format: date }
                           end_date: { type: string, format: date, nullable: true }
@@ -2531,6 +2532,27 @@ paths:
                   meta: { $ref: '#/components/schemas/PaginationMeta' }
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { description: '`forbidden` — not a player', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    post:
+      tags: [Self-training (player)]
+      summary: 'Start my session (player only) on my own program or one assigned to me (any other → 403). Same shape as F09; sets[] starts empty.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [training_program_id, training_program_day_id, date]
+              properties:
+                training_program_id: { type: integer }
+                training_program_day_id: { type: integer, description: A day of that program (else 422) }
+                date: { type: string, format: date }
+      responses:
+        '201':
+          description: Started
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Session' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
 
   /me/workout-sessions/{id}:
     parameters:
@@ -2545,6 +2567,26 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { description: '`forbidden` — not a player', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
         '404': { $ref: '#/components/responses/NotFound' }
+    patch:
+      tags: [Self-training (player)]
+      summary: 'My note on my session (player_note; null clears it). Only the session''s owner (another player''s → 403).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [player_note]
+              properties:
+                player_note: { type: string, nullable: true, maxLength: 2000 }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Session' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
 
   /me/exercises/{exercise_id}/progress:
     parameters:
@@ -4228,6 +4270,174 @@ paths:
         '401': { $ref: '#/components/responses/Unauthenticated' }
         '403': { $ref: '#/components/responses/Forbidden' }
 
+  /me/training-programs:
+    post:
+      tags: [Self-training (player)]
+      summary: 'Create my own program (player only). It becomes my current program right away; the previous one ends today. No notification.'
+      description: 'The program is the player''s (is_custom true, created_by player). It never shows in GET /training-programs; staff see it under /players/{id}/training-programs.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name, weeks]
+              properties:
+                name: { type: string, minLength: 2, maxLength: 100 }
+                description: { type: string, nullable: true }
+                goal: { type: string, nullable: true, maxLength: 100 }
+                level: { type: string, nullable: true, enum: [beginner, intermediate, advanced], description: Default beginner }
+                weeks: { type: integer, minimum: 1, maximum: 104 }
+      responses:
+        '201':
+          description: Created and made current
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Program' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /me/training-programs/{id}/days:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [Self-training (player)]
+      summary: 'Add a day to my program. Only the program''s owner: a club or coach program, or another player''s, gives 403; a missing id gives 404.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [name]
+              properties:
+                name: { type: string, maxLength: 100 }
+                notes: { type: string, nullable: true, maxLength: 2000 }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Day' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /me/training-days/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    delete:
+      tags: [Self-training (player)]
+      summary: 'Delete a day of my program with its exercises. Only the program''s owner: a club or coach program, or another player''s, gives 403; a missing id gives 404.'
+      responses:
+        '204': { description: Deleted (no body) }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/training-days/{id}/exercises:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    post:
+      tags: [Self-training (player)]
+      summary: 'Add an exercise to a day of my program (active exercises only). Only the program''s owner: a club or coach program, or another player''s, gives 403; a missing id gives 404.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [exercise_id, sets, reps]
+              properties:
+                exercise_id: { type: integer }
+                sets: { type: integer, minimum: 1, maximum: 50 }
+                reps: { type: string, example: '8-12', description: A number or text }
+                rest_seconds: { type: integer, nullable: true, minimum: 0, maximum: 3600 }
+                notes: { type: string, nullable: true, maxLength: 1000 }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/DayExercise' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /me/training-day-exercises/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    patch:
+      tags: [Self-training (player)]
+      summary: 'Change an exercise of my day (send only what changes). Only the program''s owner: a club or coach program, or another player''s, gives 403; a missing id gives 404.'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              properties:
+                sets: { type: integer, minimum: 1, maximum: 50 }
+                reps: { type: string, example: '8-12', description: A number or text }
+                rest_seconds: { type: integer, nullable: true, minimum: 0, maximum: 3600 }
+                notes: { type: string, nullable: true, maxLength: 1000 }
+      responses:
+        '200':
+          description: OK
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/DayExercise' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+    delete:
+      tags: [Self-training (player)]
+      summary: 'Remove an exercise from my day. Only the program''s owner: a club or coach program, or another player''s, gives 403; a missing id gives 404.'
+      responses:
+        '204': { description: Deleted (no body) }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
+  /me/workout-sessions/{id}/performances:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    put:
+      tags: [Self-training (player)]
+      summary: 'Record a set in my session. 201 for a new set, 200 when that set number already existed. Only the session''s owner (another player''s → 403).'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required: [training_day_exercise_id, set_number, actual_reps, actual_weight]
+              properties:
+                training_day_exercise_id: { type: integer }
+                set_number: { type: integer, minimum: 1 }
+                actual_reps: { type: integer, minimum: 0 }
+                actual_weight: { type: number, minimum: 0 }
+                rpe: { type: number, nullable: true, minimum: 1, maximum: 10 }
+      responses:
+        '201':
+          description: Created
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Performance' } } } } }
+        '200':
+          description: Updated
+          content: { application/json: { schema: { type: object, properties: { data: { $ref: '#/components/schemas/Performance' } } } } }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+        '422': { $ref: '#/components/responses/ValidationFailed' }
+
+  /me/performances/{id}:
+    parameters:
+      - { name: id, in: path, required: true, schema: { type: integer } }
+    delete:
+      tags: [Self-training (player)]
+      summary: 'Delete a set from my session. Only the session''s owner (another player''s → 403).'
+      responses:
+        '204': { description: Deleted (no body) }
+        '401': { $ref: '#/components/responses/Unauthenticated' }
+        '403': { $ref: '#/components/responses/Forbidden' }
+        '404': { $ref: '#/components/responses/NotFound' }
+
 components:
   securitySchemes:
     bearer:
@@ -4461,6 +4671,8 @@ components:
         weeks: { type: integer, nullable: true }
         active: { type: boolean }
         days_count: { type: integer }
+        is_custom: { type: boolean, description: 'true when a player built this program for themselves under /me' }
+        created_by: { type: string, enum: [staff, player] }
 
     ProgramWithDays:
       allOf:
@@ -4497,7 +4709,7 @@ components:
         id: { type: integer, description: Assignment id }
         program:
           type: object
-          properties: { id: { type: integer }, name: { type: string }, description: { type: string, nullable: true }, goal: { type: string, nullable: true }, level: { type: string }, weeks: { type: integer, nullable: true } }
+          properties: { id: { type: integer }, name: { type: string }, description: { type: string, nullable: true }, goal: { type: string, nullable: true }, level: { type: string }, weeks: { type: integer, nullable: true }, is_custom: { type: boolean }, created_by: { type: string, enum: [staff, player] } }
         start_date: { type: string, format: date }
         end_date: { type: string, format: date, nullable: true }
         active: { type: boolean }
@@ -4512,6 +4724,7 @@ components:
         program_name: { type: string }
         day_name: { type: string }
         coach_note: { type: string, nullable: true }
+        player_note: { type: string, nullable: true, description: 'The player''s own note (PATCH /me/workout-sessions/{id})' }
         exercises: { type: array, description: Copy of the day's exercises when the session started, items: { $ref: '#/components/schemas/DayExercise' } }
         sets: { type: array, items: { $ref: '#/components/schemas/Performance' } }
 

@@ -8,6 +8,7 @@ use App\Modules\Gym\Http\Controllers\DashboardController;
 use App\Modules\Gym\Http\Controllers\ExerciseController;
 use App\Modules\Gym\Http\Controllers\FoodController;
 use App\Modules\Gym\Http\Controllers\MeController;
+use App\Modules\Gym\Http\Controllers\MeTrainingController;
 use App\Modules\Gym\Http\Controllers\NutritionAssignmentController;
 use App\Modules\Gym\Http\Controllers\NutritionPlanController;
 use App\Modules\Gym\Http\Controllers\PlanController;
@@ -150,8 +151,7 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('measurements', [ProgressController::class, 'latest'])->name('measurements.latest');
         Route::delete('photos/{photo}', [ProgressController::class, 'destroyPhoto'])->whereNumber('photo')->name('photos.destroy');
 
-        // F08 — exercise library
-        Route::get('exercises', [ExerciseController::class, 'index'])->name('exercises.index');
+        // F08 — exercise library (GET /exercises is below: players may read it too)
         Route::post('exercises', [ExerciseController::class, 'store'])->name('exercises.store');
         Route::put('exercises/{exercise}', [ExerciseController::class, 'update'])->whereNumber('exercise')->name('exercises.update');
         Route::patch('exercises/{exercise}/active', [ExerciseController::class, 'setActive'])->whereNumber('exercise')->name('exercises.active');
@@ -230,6 +230,11 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
             ->name('program-requests.reject');
     });
 
+    // F08 — the exercise library; players see active exercises only (self-training)
+    Route::get('exercises', [ExerciseController::class, 'index'])
+        ->middleware('role:admin,coach,player')
+        ->name('exercises.index');
+
     // F11 — players ask for programs and follow their own requests
     Route::middleware('role:player')->group(function () {
         Route::post('program-requests', [ProgramRequestController::class, 'store'])->name('program-requests.store');
@@ -249,6 +254,18 @@ Route::middleware(['auth:sanctum', 'active'])->group(function () {
         Route::get('exercises/{exercise}/progress', [MeController::class, 'progress'])->whereNumber('exercise')->name('exercise-progress');
         Route::get('nutrition-plan', [MeController::class, 'nutritionPlan'])->name('nutrition-plan');
         Route::get('appointments', [MeController::class, 'appointments'])->name('appointments');
+
+        // Self-training: the player's own program and workout log (policies guard ownership)
+        Route::post('training-programs', [MeTrainingController::class, 'storeProgram'])->name('training-programs.store');
+        Route::post('training-programs/{program}/days', [MeTrainingController::class, 'storeDay'])->whereNumber('program')->name('training-programs.days.store');
+        Route::delete('training-days/{day}', [MeTrainingController::class, 'destroyDay'])->whereNumber('day')->name('training-days.destroy');
+        Route::post('training-days/{day}/exercises', [MeTrainingController::class, 'storeDayExercise'])->whereNumber('day')->name('training-days.exercises.store');
+        Route::patch('training-day-exercises/{item}', [MeTrainingController::class, 'updateDayExercise'])->whereNumber('item')->name('training-day-exercises.update');
+        Route::delete('training-day-exercises/{item}', [MeTrainingController::class, 'destroyDayExercise'])->whereNumber('item')->name('training-day-exercises.destroy');
+        Route::post('workout-sessions', [MeTrainingController::class, 'storeSession'])->name('workout-sessions.store');
+        Route::patch('workout-sessions/{session}', [MeTrainingController::class, 'updateSession'])->whereNumber('session')->name('workout-sessions.update');
+        Route::put('workout-sessions/{session}/performances', [MeTrainingController::class, 'savePerformance'])->whereNumber('session')->name('workout-sessions.performances');
+        Route::delete('performances/{performance}', [MeTrainingController::class, 'destroyPerformance'])->whereNumber('performance')->name('performances.destroy');
     });
     Route::get('program-requests/{programRequest}', [ProgramRequestController::class, 'show'])
         ->whereNumber('programRequest')

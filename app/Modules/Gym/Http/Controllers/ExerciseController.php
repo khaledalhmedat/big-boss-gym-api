@@ -2,6 +2,7 @@
 
 namespace App\Modules\Gym\Http\Controllers;
 
+use App\Modules\Core\Enums\UserRole;
 use App\Modules\Gym\Http\Requests\Training\ActiveRequest;
 use App\Modules\Gym\Http\Requests\Training\ListExercisesRequest;
 use App\Modules\Gym\Http\Requests\Training\SaveExerciseRequest;
@@ -17,7 +18,14 @@ class ExerciseController
 
     public function index(ListExercisesRequest $request): AnonymousResourceCollection
     {
-        return ExerciseResource::collection($this->exercises->paginate($request->validated(), $request->perPage(), $request->page()));
+        $filters = $request->validated();
+
+        // Players build their own program from the library: active exercises only.
+        if ($request->user()->hasRole(UserRole::Player)) {
+            $filters['active'] = true;
+        }
+
+        return ExerciseResource::collection($this->exercises->paginate($filters, $request->perPage(), $request->page()));
     }
 
     public function store(SaveExerciseRequest $request): JsonResponse

@@ -24,6 +24,7 @@ class ProgramResource extends ApiResource
             'weeks' => $this->weeks,
             'active' => $this->active,
             'days_count' => (int) $this->days_count,
+            ...$this->originFields(),
             'days' => DayResource::collection($this->whenLoaded('days')),
         ];
     }

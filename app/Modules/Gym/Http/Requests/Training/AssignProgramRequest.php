@@ -11,7 +11,10 @@ class AssignProgramRequest extends ApiFormRequest
     public function rules(): array
     {
         return [
-            'training_program_id' => ['required', 'integer', Rule::exists('training_programs', 'id')->where('active', true)],
+            // A club program, or one this player built for themselves (never another player's).
+            'training_program_id' => ['required', 'integer', Rule::exists('training_programs', 'id')
+                ->where('active', true)
+                ->where(fn ($q) => $q->whereNull('owner_member_id')->orWhere('owner_member_id', (int) $this->route('player')))],
             'start_date' => ['required', 'date_format:Y-m-d'],
             'end_date' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:start_date'],
             'request_id' => ['nullable', 'integer', 'min:1'],

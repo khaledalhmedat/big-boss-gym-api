@@ -130,6 +130,7 @@ class MeService
                 'goal' => $program->goal,
                 'level' => $program->level->value,
                 'weeks' => $program->weeks,
+                ...$program->originFields(),
             ],
             'days' => DayResource::collection($this->programs->daysOf($program->id)),
             'start_date' => $current->start_date->toDateString(),

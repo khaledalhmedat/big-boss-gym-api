@@ -262,11 +262,12 @@ class TrainingTest extends TestCase
     }
 
     #[Test]
-    public function players_cannot_use_training_endpoints(): void
+    public function players_cannot_use_the_staff_training_endpoints(): void
     {
         $as = $this->actingWithToken(User::factory()->player()->create());
 
-        $this->assertApiError($as->getJson(self::API.'/exercises'), 403, 'forbidden');
+        // Players may read the exercise library (self-training), but not change it or see the club's programs.
+        $this->assertApiError($as->postJson(self::API.'/exercises', ['name' => 'X']), 403, 'forbidden');
         $this->assertApiError($as->getJson(self::API.'/training-programs'), 403, 'forbidden');
     }
 }

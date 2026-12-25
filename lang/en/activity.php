@@ -27,6 +27,7 @@ return [
     'subscription.status_changed' => 'A subscription status changed',
     'payment.recorded' => 'Payment :ref recorded',
     'training.assigned' => 'A training program was assigned',
+    'training.self_created' => 'A player created their own training program',
     'nutrition.assigned' => 'A nutrition plan was assigned',
     'program_request.created' => 'A player asked for a program',
     'program_request.rejected' => 'A program request was rejected',

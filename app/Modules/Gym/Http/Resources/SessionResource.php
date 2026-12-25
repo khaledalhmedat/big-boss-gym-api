@@ -23,6 +23,7 @@ class SessionResource extends ApiResource
             'program_name' => $this->program_name,
             'day_name' => $this->day_name,
             'coach_note' => $this->coach_note,
+            'player_note' => $this->player_note,
             'exercises' => $this->exercises,
             'sets' => PerformanceResource::collection($this->performances),
         ];

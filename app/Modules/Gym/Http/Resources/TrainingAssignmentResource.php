@@ -24,6 +24,7 @@ class TrainingAssignmentResource extends ApiResource
                 'goal' => $this->program->goal,
                 'level' => $this->program->level->value,
                 'weeks' => $this->program->weeks,
+                ...$this->program->originFields(),
             ],
             'start_date' => $this->date($this->start_date),
             'end_date' => $this->date($this->end_date),

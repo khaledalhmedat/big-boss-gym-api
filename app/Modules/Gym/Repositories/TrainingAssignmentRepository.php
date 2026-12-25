@@ -7,7 +7,7 @@ use Illuminate\Database\Eloquent\Collection;
 
 class TrainingAssignmentRepository
 {
-    private const PROGRAM = 'program:id,name,description,goal,level,weeks';
+    private const PROGRAM = 'program:id,name,description,goal,level,weeks,owner_member_id';
 
     /** All of a player's assignments, the active one first, then newest first. */
     public function forPlayer(int $memberId): Collection

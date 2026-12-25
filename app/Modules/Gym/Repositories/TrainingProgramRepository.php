@@ -18,6 +18,7 @@ class TrainingProgramRepository
     {
         return TrainingProgram::query()
             ->withCount('days')
+            ->whereNull('owner_member_id') // the club's programs only; players' own programs stay out
             ->when($search, fn (Builder $q, string $search) => $q->where('name', 'like', "%{$search}%"))
             ->when($active !== null, fn (Builder $q) => $q->where('active', (bool) $active))
             ->orderByDesc('active')

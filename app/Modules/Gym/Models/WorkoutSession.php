@@ -20,7 +20,7 @@ class WorkoutSession extends Model
 {
     protected $fillable = [
         'member_id', 'training_program_id', 'training_program_day_id', 'date',
-        'program_name', 'day_name', 'exercises', 'coach_note', 'created_by',
+        'program_name', 'day_name', 'exercises', 'coach_note', 'player_note', 'created_by',
     ];
 
     protected function casts(): array

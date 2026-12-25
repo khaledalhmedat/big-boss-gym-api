@@ -1,6 +1,6 @@
 {
   "info": {
-    "_postman_id": "6d1143be-3ff9-4261-972e-2ba24633a974",
+    "_postman_id": "c5c312e2-ddd4-43b3-86b9-fb8dcba5f3cb",
     "name": "Big Boss Gym API",
     "description": "Big Boss Gym backend, API v1 (backend spec v2).\n\n1. Set `base_url` (default `http://127.0.0.1:8000/api/v1` for `php artisan serve`).\n2. Run any **Login** request: the token is saved in `token` and used by every other request.\n3. Change `lang` to `en` for English error messages.\n\nEvery request sends `Accept: application/json` and `Accept-Language: {{lang}}` (collection pre-request script).\nErrors always look like `{ message, code, errors }`.",
     "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
@@ -203,6 +203,26 @@
     },
     {
       "key": "my_session_id",
+      "value": ""
+    },
+    {
+      "key": "my_program_id",
+      "value": ""
+    },
+    {
+      "key": "my_day_id",
+      "value": ""
+    },
+    {
+      "key": "my_day_exercise_id",
+      "value": ""
+    },
+    {
+      "key": "my_new_session_id",
+      "value": ""
+    },
+    {
+      "key": "my_performance_id",
       "value": ""
     },
     {
@@ -4149,7 +4169,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Postman strength\",\n    \"description\": \"Two days a week\",\n    \"goal\": \"strength\",\n    \"level\": \"beginner\",\n    \"weeks\": 8,\n    \"active\": true,\n    \"days_count\": 0\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Postman strength\",\n    \"description\": \"Two days a week\",\n    \"goal\": \"strength\",\n    \"level\": \"beginner\",\n    \"weeks\": 8,\n    \"active\": true,\n    \"days_count\": 0,\n    \"is_custom\": false,\n    \"created_by\": \"staff\"\n  }\n}"
             }
           ],
           "event": [
@@ -4639,7 +4659,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Postman strength\",\n    \"description\": \"Two days a week\",\n    \"goal\": \"strength\",\n    \"level\": \"beginner\",\n    \"weeks\": 8,\n    \"active\": true,\n    \"days_count\": 2,\n    \"days\": [\n      {\n        \"id\": 1,\n        \"name\": \"Day A\",\n        \"sort_order\": 1,\n        \"notes\": null,\n        \"exercises\": [\n          {\n            \"id\": 1,\n            \"exercise\": {\n              \"id\": 1,\n              \"name\": \"Bench press\",\n              \"primary_muscle\": \"chest\",\n              \"equipment\": \"barbell\"\n            },\n            \"sort_order\": 1,\n            \"sets\": 4,\n            \"reps\": \"8-12\",\n            \"rest_seconds\": 90,\n            \"notes\": null\n          }\n        ]\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"name\": \"Postman strength\",\n    \"description\": \"Two days a week\",\n    \"goal\": \"strength\",\n    \"level\": \"beginner\",\n    \"weeks\": 8,\n    \"active\": true,\n    \"days_count\": 2,\n    \"is_custom\": false,\n    \"created_by\": \"staff\",\n    \"days\": [\n      {\n        \"id\": 1,\n        \"name\": \"Day A\",\n        \"sort_order\": 1,\n        \"notes\": null,\n        \"exercises\": [\n          {\n            \"id\": 1,\n            \"exercise\": {\n              \"id\": 1,\n              \"name\": \"Bench press\",\n              \"primary_muscle\": \"chest\",\n              \"equipment\": \"barbell\"\n            },\n            \"sort_order\": 1,\n            \"sets\": 4,\n            \"reps\": \"8-12\",\n            \"rest_seconds\": 90,\n            \"notes\": null\n          }\n        ]\n      }\n    ]\n  }\n}"
             }
           ],
           "event": [
@@ -4892,7 +4912,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"player_id\": 3,\n    \"date\": \"2026-12-21\",\n    \"program_name\": \"Postman strength\",\n    \"day_name\": \"Day A — Push\",\n    \"coach_note\": null,\n    \"exercises\": [\n      {\n        \"id\": 1,\n        \"exercise\": {\n          \"id\": 1,\n          \"name\": \"Bench press\",\n          \"primary_muscle\": \"chest\",\n          \"equipment\": \"barbell\"\n        },\n        \"sort_order\": 1,\n        \"sets\": 4,\n        \"reps\": \"8-12\",\n        \"rest_seconds\": 90,\n        \"notes\": null\n      }\n    ],\n    \"sets\": []\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"player_id\": 3,\n    \"date\": \"2026-12-21\",\n    \"program_name\": \"Postman strength\",\n    \"day_name\": \"Day A — Push\",\n    \"coach_note\": null,\n    \"player_note\": null,\n    \"exercises\": [\n      {\n        \"id\": 1,\n        \"exercise\": {\n          \"id\": 1,\n          \"name\": \"Bench press\",\n          \"primary_muscle\": \"chest\",\n          \"equipment\": \"barbell\"\n        },\n        \"sort_order\": 1,\n        \"sets\": 4,\n        \"reps\": \"8-12\",\n        \"rest_seconds\": 90,\n        \"notes\": null\n      }\n    ],\n    \"sets\": []\n  }\n}"
             }
           ],
           "event": [
@@ -5111,7 +5131,7 @@
                   "value": "application/json"
                 }
               ],
-              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"player_id\": 3,\n    \"date\": \"2026-12-21\",\n    \"program_name\": \"Postman strength\",\n    \"day_name\": \"Day A — Push\",\n    \"coach_note\": \"Great form\",\n    \"exercises\": [\n      {\n        \"id\": 1,\n        \"exercise\": {\n          \"id\": 1,\n          \"name\": \"Bench press\",\n          \"primary_muscle\": \"chest\",\n          \"equipment\": \"barbell\"\n        },\n        \"sort_order\": 1,\n        \"sets\": 4,\n        \"reps\": \"8-12\",\n        \"rest_seconds\": 90,\n        \"notes\": null\n      }\n    ],\n    \"sets\": [\n      {\n        \"id\": 1,\n        \"training_day_exercise_id\": 1,\n        \"set_number\": 1,\n        \"actual_reps\": 10,\n        \"actual_weight\": 60,\n        \"rpe\": 7.5\n      }\n    ]\n  }\n}"
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"player_id\": 3,\n    \"date\": \"2026-12-21\",\n    \"program_name\": \"Postman strength\",\n    \"day_name\": \"Day A — Push\",\n    \"coach_note\": \"Great form\",\n    \"player_note\": null,\n    \"exercises\": [\n      {\n        \"id\": 1,\n        \"exercise\": {\n          \"id\": 1,\n          \"name\": \"Bench press\",\n          \"primary_muscle\": \"chest\",\n          \"equipment\": \"barbell\"\n        },\n        \"sort_order\": 1,\n        \"sets\": 4,\n        \"reps\": \"8-12\",\n        \"rest_seconds\": 90,\n        \"notes\": null\n      }\n    ],\n    \"sets\": [\n      {\n        \"id\": 1,\n        \"training_day_exercise_id\": 1,\n        \"set_number\": 1,\n        \"actual_reps\": 10,\n        \"actual_weight\": 60,\n        \"rpe\": 7.5\n      }\n    ]\n  }\n}"
             }
           ],
           "event": [
@@ -11295,6 +11315,848 @@
                 "type": "text/javascript",
                 "exec": [
                   "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "name": "20 - Self-training (player)",
+      "description": "A player without a coach builds their own program and logs their own workouts under /me. The player comes from the token. Run the Exercises & Programs and Program requests folders first (they save exercise_id, program_id and player_token). A program the player creates is theirs (is_custom: true, created_by: \"player\"), becomes their current program (the previous one ends today), stays out of GET /training-programs, and staff still see it and its sessions under /players/{id}/training-programs and /players/{id}/workout-sessions.",
+      "item": [
+        {
+          "name": "Exercise library (player)",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/exercises?q=&muscle=&page=1",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "exercises"
+              ],
+              "query": [
+                {
+                  "key": "q",
+                  "value": ""
+                },
+                {
+                  "key": "muscle",
+                  "value": ""
+                },
+                {
+                  "key": "page",
+                  "value": "1"
+                }
+              ]
+            },
+            "description": "Admins, coaches and players. Players always get active exercises only (the active filter is ignored for them).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Create my program",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/me/training-programs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "training-programs"
+              ]
+            },
+            "description": "Role: player only. Sent with `player_token` (the demo player), so the admin token stays in `token`. level is optional (default beginner); weeks 1–104. The program becomes the player's current one right away (no notification). Response: program with is_custom: true.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"My push-pull\",\n  \"description\": null,\n  \"goal\": \"strength\",\n  \"level\": \"beginner\",\n  \"weeks\": 6\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 9,\n    \"name\": \"My push-pull\",\n    \"description\": null,\n    \"goal\": \"strength\",\n    \"level\": \"beginner\",\n    \"weeks\": 6,\n    \"active\": true,\n    \"days_count\": 0,\n    \"is_custom\": true,\n    \"created_by\": \"player\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('my_program_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add day to my program",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/me/training-programs/{{my_program_id}}/days",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "training-programs",
+                "{{my_program_id}}",
+                "days"
+              ]
+            },
+            "description": "Role: player only. Sent with `player_token` (the demo player), so the admin token stays in `token`. Only the program's owner (a club or coach program, or another player's → 403 forbidden; a missing id → 404).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Push\",\n  \"notes\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 14,\n    \"name\": \"Push\",\n    \"notes\": null,\n    \"sort_order\": 1,\n    \"exercises\": []\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('my_day_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Add exercise to my day",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/me/training-days/{{my_day_id}}/exercises",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "training-days",
+                "{{my_day_id}}",
+                "exercises"
+              ]
+            },
+            "description": "Role: player only. Sent with `player_token` (the demo player), so the admin token stays in `token`. Only the program's owner (a club or coach program, or another player's → 403 forbidden; a missing id → 404). Active exercises only. reps may be a number or text like \"8-12\".",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"exercise_id\": \"{{exercise_id}}\",\n  \"sets\": 4,\n  \"reps\": \"8-12\",\n  \"rest_seconds\": 90,\n  \"notes\": null\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"exercise\": {\n      \"id\": 1,\n      \"name\": \"Bench press\",\n      \"primary_muscle\": \"chest\",\n      \"equipment\": \"barbell\"\n    },\n    \"sort_order\": 1,\n    \"sets\": 4,\n    \"reps\": \"8-12\",\n    \"rest_seconds\": 90,\n    \"notes\": null\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('my_day_exercise_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Update my day exercise",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/me/training-day-exercises/{{my_day_exercise_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "training-day-exercises",
+                "{{my_day_exercise_id}}"
+              ]
+            },
+            "description": "Role: player only. Sent with `player_token` (the demo player), so the admin token stays in `token`. Only the program's owner (a club or coach program, or another player's → 403 forbidden; a missing id → 404). Send only the fields to change.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"sets\": 5,\n  \"reps\": \"5\",\n  \"rest_seconds\": 180,\n  \"notes\": \"Heavy\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"exercise\": {\n      \"id\": 1,\n      \"name\": \"Bench press\",\n      \"primary_muscle\": \"chest\",\n      \"equipment\": \"barbell\"\n    },\n    \"sort_order\": 1,\n    \"sets\": 5,\n    \"reps\": \"5\",\n    \"rest_seconds\": 180,\n    \"notes\": \"Heavy\"\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "403 - edit a club program",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/me/training-programs/{{program_id}}/days",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "training-programs",
+                "{{program_id}}",
+                "days"
+              ]
+            },
+            "description": "Club and coach programs are read-only for players.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"name\": \"Hack\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 403', () => pm.response.to.have.status(403));",
+                  "const res = pm.response.json();",
+                  "pm.test('code = forbidden', () => pm.expect(res.code).to.eql('forbidden'));",
+                  "pm.test('Unified error body', () => pm.expect(res).to.have.all.keys('message', 'code', 'errors'));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My current program",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/me/training-program",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "training-program"
+              ]
+            },
+            "description": "current.program is the new custom program (is_custom: true).",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Staff see it as current",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/players/{{demo_player_id}}/training-programs",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "players",
+                "{{demo_player_id}}",
+                "training-programs"
+              ]
+            },
+            "description": "Admin token. current.program.is_custom = true tells staff the player built it."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Start my session",
+          "request": {
+            "method": "POST",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/me/workout-sessions",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "workout-sessions"
+              ]
+            },
+            "description": "Role: player only. Sent with `player_token` (the demo player), so the admin token stays in `token`. On the player's own program or one assigned to them (any other → 403). The day must belong to the program (422). Same shape as F09: exercises[] copied from the day, sets[] empty.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"training_program_id\": \"{{my_program_id}}\",\n  \"training_program_day_id\": \"{{my_day_id}}\",\n  \"date\": \"{{today}}\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"player_id\": 3,\n    \"date\": \"2026-12-21\",\n    \"program_name\": \"My push-pull\",\n    \"day_name\": \"Push\",\n    \"coach_note\": null,\n    \"player_note\": null,\n    \"exercises\": [\n      {\n        \"id\": 1,\n        \"exercise\": {\n          \"id\": 1,\n          \"name\": \"Bench press\",\n          \"primary_muscle\": \"chest\",\n          \"equipment\": \"barbell\"\n        },\n        \"sort_order\": 1,\n        \"sets\": 4,\n        \"reps\": \"8-12\",\n        \"rest_seconds\": 90,\n        \"notes\": null\n      }\n    ],\n    \"sets\": []\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('my_new_session_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record my set",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/me/workout-sessions/{{my_new_session_id}}/performances",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "workout-sessions",
+                "{{my_new_session_id}}",
+                "performances"
+              ]
+            },
+            "description": "Role: player only. Sent with `player_token` (the demo player), so the admin token stays in `token`. Only the session's owner (another player's session → 403 forbidden). 201 for a new set, 200 when that set number already existed (it is updated).",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"training_day_exercise_id\": \"{{my_day_exercise_id}}\",\n  \"set_number\": 1,\n  \"actual_reps\": 5,\n  \"actual_weight\": 80,\n  \"rpe\": 8\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "201 Created",
+              "status": "",
+              "code": 201,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"training_day_exercise_id\": 1,\n    \"set_number\": 1,\n    \"actual_reps\": 5,\n    \"actual_weight\": 80,\n    \"rpe\": 8\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 2xx', () => pm.expect(pm.response.code).to.be.within(200, 299));",
+                  "pm.collectionVariables.set('my_performance_id', pm.response.json().data.id);"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Record my second set",
+          "request": {
+            "method": "PUT",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/me/workout-sessions/{{my_new_session_id}}/performances",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "workout-sessions",
+                "{{my_new_session_id}}",
+                "performances"
+              ]
+            },
+            "description": "",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"training_day_exercise_id\": \"{{my_day_exercise_id}}\",\n  \"set_number\": 2,\n  \"actual_reps\": 5,\n  \"actual_weight\": 82.5\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 201', () => pm.response.to.have.status(201));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "My session note",
+          "request": {
+            "method": "PATCH",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/me/workout-sessions/{{my_new_session_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "workout-sessions",
+                "{{my_new_session_id}}"
+              ]
+            },
+            "description": "Role: player only. Sent with `player_token` (the demo player), so the admin token stays in `token`. Only the session's owner (another player's session → 403 forbidden). player_note (null clears it). The coach's coach_note is separate and unchanged.",
+            "body": {
+              "mode": "raw",
+              "raw": "{\n  \"player_note\": \"Felt strong today\"\n}",
+              "options": {
+                "raw": {
+                  "language": "json"
+                }
+              }
+            },
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [
+            {
+              "name": "200 OK",
+              "status": "",
+              "code": 200,
+              "_postman_previewlanguage": "json",
+              "header": [
+                {
+                  "key": "Content-Type",
+                  "value": "application/json"
+                }
+              ],
+              "body": "{\n  \"data\": {\n    \"id\": 1,\n    \"player_id\": 3,\n    \"date\": \"2026-12-21\",\n    \"program_name\": \"Postman strength\",\n    \"day_name\": \"Day A — Push\",\n    \"coach_note\": null,\n    \"player_note\": \"Felt strong today\",\n    \"exercises\": [\n      {\n        \"id\": 1,\n        \"exercise\": {\n          \"id\": 1,\n          \"name\": \"Bench press\",\n          \"primary_muscle\": \"chest\",\n          \"equipment\": \"barbell\"\n        },\n        \"sort_order\": 1,\n        \"sets\": 4,\n        \"reps\": \"8-12\",\n        \"rest_seconds\": 90,\n        \"notes\": null\n      }\n    ],\n    \"sets\": []\n  }\n}"
+            }
+          ],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete my set",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/me/performances/{{my_performance_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "performances",
+                "{{my_performance_id}}"
+              ]
+            },
+            "description": "Role: player only. Sent with `player_token` (the demo player), so the admin token stays in `token`. Only the session's owner (another player's session → 403 forbidden). 204, no body.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Staff follow my session",
+          "request": {
+            "method": "GET",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/workout-sessions/{{my_new_session_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "workout-sessions",
+                "{{my_new_session_id}}"
+              ]
+            },
+            "description": "Admin token: the session with its sets and player_note."
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 200', () => pm.response.to.have.status(200));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete my day exercise",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/me/training-day-exercises/{{my_day_exercise_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "training-day-exercises",
+                "{{my_day_exercise_id}}"
+              ]
+            },
+            "description": "Role: player only. Sent with `player_token` (the demo player), so the admin token stays in `token`. Only the program's owner (a club or coach program, or another player's → 403 forbidden; a missing id → 404). 204, no body. Recorded sessions keep their copy.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
+                ]
+              }
+            }
+          ]
+        },
+        {
+          "name": "Delete my day",
+          "request": {
+            "method": "DELETE",
+            "header": [],
+            "url": {
+              "raw": "{{base_url}}/me/training-days/{{my_day_id}}",
+              "host": [
+                "{{base_url}}"
+              ],
+              "path": [
+                "me",
+                "training-days",
+                "{{my_day_id}}"
+              ]
+            },
+            "description": "Role: player only. Sent with `player_token` (the demo player), so the admin token stays in `token`. Only the program's owner (a club or coach program, or another player's → 403 forbidden; a missing id → 404). Deletes the day and its exercises. 204, no body.",
+            "auth": {
+              "type": "bearer",
+              "bearer": [
+                {
+                  "key": "token",
+                  "value": "{{player_token}}",
+                  "type": "string"
+                }
+              ]
+            }
+          },
+          "response": [],
+          "event": [
+            {
+              "listen": "test",
+              "script": {
+                "type": "text/javascript",
+                "exec": [
+                  "pm.test('Status is 204', () => pm.response.to.have.status(204));"
                 ]
               }
             }

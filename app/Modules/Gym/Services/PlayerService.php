@@ -39,6 +39,7 @@ class PlayerService
         'subscription.status_changed' => 'card',
         'payment.recorded' => 'cash',
         'training.assigned' => 'dumbbell',
+        'training.self_created' => 'dumbbell',
         'nutrition.assigned' => 'food',
         'program_request.created' => 'request',
         'program_request.rejected' => 'close',

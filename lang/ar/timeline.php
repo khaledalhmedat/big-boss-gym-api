@@ -16,6 +16,7 @@ return [
     'subscription.status_changed' => 'تغيّرت حالة الاشتراك',
     'payment.recorded' => 'سُجّلت دفعة',
     'training.assigned' => 'أُسند له برنامج تدريبي',
+    'training.self_created' => 'أنشأ برنامجه التدريبي بنفسه',
     'program_request.created' => 'طلب برنامجًا',
     'program_request.rejected' => 'رُفض طلب البرنامج',
     'nutrition.assigned' => 'أُسندت له خطة غذائية',

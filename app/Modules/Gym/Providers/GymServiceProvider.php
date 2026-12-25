@@ -10,8 +10,13 @@ use App\Modules\Gym\Console\RemindSubscriptions;
 use App\Modules\Gym\Listeners\MarkMemberAccountActive;
 use App\Modules\Gym\Listeners\SendGymNotifications;
 use App\Modules\Gym\Models\Member;
+use App\Modules\Gym\Models\TrainingProgram;
+use App\Modules\Gym\Models\WorkoutSession;
+use App\Modules\Gym\Policies\TrainingProgramPolicy;
+use App\Modules\Gym\Policies\WorkoutSessionPolicy;
 use App\Modules\Gym\Services\MemberPlayerIdResolver;
 use Illuminate\Support\Facades\Event;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
 class GymServiceProvider extends ServiceProvider
@@ -29,6 +34,10 @@ class GymServiceProvider extends ServiceProvider
 
         Event::listen(AccountActivated::class, MarkMemberAccountActive::class);
         Event::subscribe(SendGymNotifications::class);
+
+        // Self-training under /me: players manage only what is theirs.
+        Gate::policy(TrainingProgram::class, TrainingProgramPolicy::class);
+        Gate::policy(WorkoutSession::class, WorkoutSessionPolicy::class);
 
         // A player's name and phone live in users and in members: keep them equal,
         // whoever changes them (the admin, a coach, or the player via PUT /me).
